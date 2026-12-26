@@ -69,7 +69,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px
  </div>
  <div class="card mapc"><div id="map" role="img" aria-label="Map of Ireland with rain. Tap to choose a place."><img id="base" src="base.jpg" alt=""><canvas id="rain"></canvas><svg id="art"></svg><div id="gl"></div></div>
   <div class="lay" id="lay" hidden><button type="button" data-l="road" aria-pressed="true">Roads</button><button type="button" data-l="county" aria-pressed="true">County lines</button><button type="button" id="fit">All Ireland</button><button type="button" id="mine">Zoom to my place</button></div>
-  <div class="bar"><button id="play" aria-label="Play or pause"></button><div id="tag">Loading rain</div></div><div class="time"><input id="t" type="range" min="0" max="1" value="0" aria-label="Map time"><svg id="ax" aria-hidden="true"></svg></div>
+  <div class="bar"><button id="play" aria-label="Play or pause"></button><div id="tag">Loading rain</div></div><div class="time"><input id="t" type="range" min="0" max="1" step="any" value="0" aria-label="Map time"><svg id="ax" aria-hidden="true"></svg></div>
   <div class="leg" id="leg"></div></div>
 </section>
 
@@ -180,13 +180,11 @@ async function field(host,fr){const c=document.createElement('canvas');c.width=c
  await Promise.all([...Array(9)].map(async(_,i)=>{const b=await get(`${host}${fr.path}/512/6/${29+i%3}/${19+(i/3|0)}/2/0_0.png`,'blob');const u=URL.createObjectURL(b),im=new Image;im.src=u;await im.decode();x.drawImage(im,i%3*256,(i/3|0)*256,256,256);URL.revokeObjectURL(u)}));
  const d=x.getImageData(0,0,RN,RN),a=d.data,F=new Float32Array(RN*RN);
  for(let i=0;i<F.length;i++){const k=i*4;if(a[k+3]<128)continue;let v=.15;if(a[k+3]>250){let bd=1e9;for(const q of CLS){const e=(a[k]-q[0])**2+(a[k+1]-q[1])**2+(a[k+2]-q[2])**2;if(e<bd){bd=e;v=q[3]}}}F[i]=v}
- return{t:fr.time,F,c:tint(F,c,x,d)}}
-const INK=[[.2,'#4aa8ff','0.2'],[.6,'#1477ee','0.6'],[1.2,'#0a49b8','1.2'],[2.5,'#08246e','2.5'],[5,'#7a1fa8','5'],[10,'#d1147a','10'],[20,'#ff3b1f','20']].map(q=>[...q,[1,3,5].map(i=>parseInt(q[1].slice(i,i+2),16))]);
-const E0=Math.log1p(.2*8),EDGE=[12,84,170];
-function tint(F,c,x,d){const a=d.data,B=new Float32Array(F.length);
- for(let y=1;y<RN-1;y++)for(let i=y*RN+1,e=i+RN-2;i<e;i++)B[i]=(Math.log1p(F[i]*8)*4+Math.log1p(F[i-1]*8)+Math.log1p(F[i+1]*8)+Math.log1p(F[i-RN]*8)+Math.log1p(F[i+RN]*8))/8;
- for(let i=0;i<F.length;i++){const v=Math.expm1(B[i])/8,k=i*4;let q=null;for(const n of INK)if(v>=n[0])q=n[3];if(!q){a[k+3]=0;continue}if(q===INK[0][3]&&(B[i-1]<E0||B[i+1]<E0||B[i-RN]<E0||B[i+RN]<E0))q=EDGE;a[k]=q[0];a[k+1]=q[1];a[k+2]=q[2];a[k+3]=255}
- x.putImageData(d,0,0);return c}
+ const B=new Float32Array(F.length);for(let y=1;y<RN-1;y++)for(let i=y*RN+1,e=i+RN-2;i<e;i++)B[i]=(Math.log1p(F[i]*8)*4+Math.log1p(F[i-1]*8)+Math.log1p(F[i+1]*8)+Math.log1p(F[i-RN]*8)+Math.log1p(F[i+RN]*8))/8;return{t:fr.time,F,B}}
+const INK=[[.2,'#a6dcff','0.2'],[.6,'#55b4fb','0.6'],[1.2,'#2383ec','1.2'],[2.5,'#12b886','2.5'],[5,'#ffd91a','5'],[10,'#ff8c1a','10'],[20,'#e5202e','20']];
+/* colour tables: packed pixels, so a whole frame is one table lookup per point */
+const pack=h=>(255<<24|parseInt(h.slice(5,7),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0,LN=1024,LM=6.2;
+const RL=new Uint32Array(LN+1);for(let i=0;i<=LN;i++){const v=i/LN*LM,mm=Math.expm1(v)/8;for(const q of INK)if(mm>=q[0])RL[i]=pack(q[1]);if(mm>=.2&&mm<.29)RL[i]=pack('#6bbcf2')}
 function motion(R,la,lo){const n=R.length;if(n<4)return[0,0,0];const q=4,W=RN/q,small=F=>{const o=new Float32Array(W*W);for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const v=F[y*RN+x];if(v)o[(y/q|0)*W+(x/q|0)]+=Math.log1p(v*5)}return o};
  const S=R.slice(-5).map(r=>small(r.F)),est=(h)=>{const[cx,cy]=rp(la,lo).map(v=>v/q);const vs=[];
   for(let j=3;j<S.length;j++){const A=S[j-3],B=S[j];let best=[-1,0,0],mp={};const x0=clamp(cx-h,12,W-12)|0,x1=clamp(cx+h,12,W-12)|0,y0=clamp(cy-h,12,W-12)|0,y1=clamp(cy+h,12,W-12)|0;
@@ -276,22 +274,30 @@ function art(){if(GL){mark(GL);if(!GL.getBounds().contains([here.lo,here.la]))GL
  $('art').innerHTML=o}
 
 /* weather layer: flat colour bands over a plain base */
-let FR=[],fi=0,playing=false,pt=0;const cv=$('rain'),cx=cv.getContext('2d');
+let FR=[],fi=0,playing=false,TAGGED=null,VIS=true;const cv=$('rain'),cx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function size(){const w=$('map').clientWidth;if(!w)return;if(GL){if(D&&FR.length)axis();return}const r=Math.min(2,devicePixelRatio||1),W=Math.round(w*r);if(cv.width!==W){cv.width=W;cv.height=Math.round(w*r*MH/MW)}art();if(D&&FR.length)axis();paint()}
+function size(){const w=$('map').clientWidth;if(!w)return;if(GL){if(D&&FR.length)axis();return}art();if(D&&FR.length)axis();paint()}
 const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1),y=clamp((55.5-la)/.525,0,NY-1),i=Math.min(x|0,NX-2),j=Math.min(y|0,NY-2),f=x-i,h=y-j,q=(i,j)=>A[clamp(j,0,NY-1)*NX+clamp(i,0,NX-1)]??0,row=k=>cr(q(i-1,k),q(i,k),q(i+1,k),q(i+2,k),f);return clamp(cr(row(j-1),row(j),row(j+1),row(j+2),h),0,1)};
-const BAND=[[.1,'#c4e0fc','10'],[.2,'#8dc3f9','20'],[.3,'#539ff0','30'],[.4,'#2579dd','40'],[.5,'#0f57b8','50'],[.6,'#0a3c8c','60'],[.7,'#082560','70'],[.8,'#4b1583','80'],[.9,'#8a0f8f','90']].map(q=>[...q,[1,3,5].map(i=>parseInt(q[1].slice(i,i+2),16))]);
-const GW=300,GH=Math.round(GW*MH/MW);
-function gridFrame(f){if(f.c)return f;const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d'),d=x.createImageData(GW,GH);
- for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const[la,lo]=inv((i+.5)/GW*MW,(j+.5)/GH*MH),p=gs(f.p,la,lo),n=(j*GW+i)*4;let q=null;for(const b of BAND)if(p>=b[0])q=b[3];if(q){d.data[n]=q[0];d.data[n+1]=q[1];d.data[n+2]=q[2];d.data[n+3]=245}}
- x.putImageData(d,0,0);f.c=c;return f}
-function paint(){draw2();if(GL){const q=GL.getSource('wx');if(q){q.play();q.pause();GL.triggerRepaint()}}}
-function draw2(){const W=cv.width,H=cv.height,f=FR[fi];cx.clearRect(0,0,W,H);if(!f)return;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
- if(f.k==='grid'){gridFrame(f);cx.drawImage(f.c,0,0,W,H);}
- else{const x0=(mx0-RX)/RS*RN,y0=(my0-RY)/RS*RN,sw=(mx1-mx0)/RS*RN,n=f.n||0,s=W/sw;cx.globalAlpha=1-n*.045;cx.drawImage(f.r.c,(-x0+D.u[0]*n)*s,(-y0+D.u[1]*n)*s,RN*s,RN*s);cx.globalAlpha=1}}
+const BAND=[[.1,'#dff0fe','10'],[.2,'#bfe1fc','20'],[.3,'#93cdf9','30'],[.4,'#5fb1f3','40'],[.5,'#2f8fe8','50'],[.6,'#12b886','60'],[.7,'#ffd91a','70'],[.8,'#ff8c1a','80'],[.9,'#e5202e','90']];
+const PL=new Uint32Array(LN+1);for(let i=0;i<=LN;i++)for(const q of BAND)if(i/LN>=q[0])PL[i]=pack(q[1]);
+/* a frame can fall between two maps. Radar is carried along its measured motion from both sides, and hourly odds are blended */
+let pos=0,IMG=null,SCL=2,slow=0;
+function canvas(){const sw=(mx1-mx0)/RS*RN,W=Math.round(sw*SCL),H=Math.round(W*MH/MW);if(cv.width!==W||!IMG){cv.width=W;cv.height=H;IMG=cx.createImageData(W,H);IMG.px=new Uint32Array(IMG.data.buffer);const wt=(n,N,at)=>{const ix=new Int16Array(n*4),w=new Float32Array(n*4);for(let i=0;i<n;i++){const v=clamp(at(i),0,N-1),k=Math.min(v|0,N-2),t=v-k;for(let q=0;q<4;q++)ix[i*4+q]=clamp(k-1+q,0,N-1);w[i*4]=.5*(-t+2*t*t-t*t*t);w[i*4+1]=.5*(2-5*t*t+3*t*t*t);w[i*4+2]=.5*(t+4*t*t-3*t*t*t);w[i*4+3]=.5*(-t*t+t*t*t)}return{ix,w}};
+  IMG.X=wt(W,NX,i=>(inv((i+.5)/W*MW,0)[1]+10.9)/.72);IMG.Y=wt(H,NY,j=>(55.5-inv(0,(j+.5)/H*MH)[0])/.525)}}
+function radarPx(A,ua,B,ub,f){const W=cv.width,H=cv.height,o=IMG.px,x0=(mx0-RX)/RS*RN,y0=(my0-RY)/RS*RN,k=(mx1-mx0)/RS*RN/W,m=LN/LM;
+ const bi=(F,x,y)=>{const i=x|0,j=y|0;if(i<0||j<0||i>=RN-1||j>=RN-1)return 0;const q=j*RN+i,a=F[q],b=F[q+1],c=F[q+RN],d=F[q+RN+1];if(a+b+c+d===0)return 0;const u=x-i,v=y-j;return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v};
+ for(let j=0,n=0;j<H;j++){const y=y0+(j+.5)*k-.5;for(let i=0;i<W;i++,n++){const x=x0+(i+.5)*k-.5;let v=bi(A,x-ua[0],y-ua[1]);if(B)v=v*(1-f)+bi(B,x-ub[0],y-ub[1])*f;o[n]=v>0?RL[Math.min(LN,v*m|0)]:0}}}
+function gridPx(a,b,f){const W=cv.width,H=cv.height,o=IMG.px,{X,Y}=IMG,p=new Float32Array(NX*NY),row=new Float32Array(NY*W);for(let i=0;i<p.length;i++)p[i]=a[i]*(1-f)+(b?b[i]:a[i])*f;
+ for(let y=0;y<NY;y++)for(let i=0;i<W;i++){let v=0;for(let q=0;q<4;q++)v+=p[y*NX+X.ix[i*4+q]]*X.w[i*4+q];row[y*W+i]=v}
+ for(let j=0,n=0;j<H;j++){const a0=Y.ix[j*4]*W,a1=Y.ix[j*4+1]*W,a2=Y.ix[j*4+2]*W,a3=Y.ix[j*4+3]*W,w0=Y.w[j*4],w1=Y.w[j*4+1],w2=Y.w[j*4+2],w3=Y.w[j*4+3];for(let i=0;i<W;i++,n++){const v=row[a0+i]*w0+row[a1+i]*w1+row[a2+i]*w2+row[a3+i]*w3;o[n]=PL[v<=0?0:v>=1?LN:v*LN|0]}}}
+function draw2(){canvas();if(!FR.length){cx.clearRect(0,0,cv.width,cv.height);return}
+ let i=clamp(Math.floor(pos),0,FR.length-1),f=pos-i,a=FR[i],b=FR[i+1];if(b&&a.k!==b.k){if(f>=.5){a=b;b=null;f=0}else b=null}
+ const u=D?.um||[0,0];if(a.k==='grid')gridPx(a.p,b?.p,b?f:0);else if(!a.n&&b&&!b.n)radarPx(a.r.B,[u[0]*f,u[1]*f],b.r.B,[-u[0]*(1-f),-u[1]*(1-f)],f);else{const n=(a.n||0)+f;radarPx(a.r.B,[u[0]*n,u[1]*n],null,null,0)}
+ cx.putImageData(IMG,0,0)}
+function paint(){draw2();if(GL){const q=GL.getSource('wx');if(q){q.play();if(!playing)q.pause();GL.triggerRepaint()}}}
 const CMP=['north','north-east','east','south-east','south','south-west','west','north-west'],mv=()=>{const sp=D.u&&Math.hypot(D.u[0],D.u[1])*kmpx(here.la)*6;return sp>4?`moving ${CMP[Math.round(((Math.atan2(D.u[0],-D.u[1])*180/Math.PI+360)%360)/45)%8]} at about ${Math.round(sp/5)*5} km/h`:''};
-function setF(i){fi=clamp(i,0,FR.length-1);const f=FR[fi];$('t').value=fi;if(!f){$('tag').textContent='Rain layer unavailable';paint();return}const pl=esc(here.n.split(',')[0]);
+function setF(i){pos=clamp(i,0,Math.max(0,FR.length-1));$('t').value=pos;fi=Math.round(pos);const f=FR[fi];if(f&&f===TAGGED&&playing)return paint();TAGGED=f;if(!f){$('tag').textContent='Rain layer unavailable';paint();return}const pl=esc(here.n.split(',')[0]);
  if(f.k==='grid'){const p=D.H.find(h=>h.t===f.t)?.p[0]??gs(f.p,here.la,here.lo);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)} to ${hm(f.t+3600)}<small>Forecast chance of rain. ${pl}: ${pc(p)}</small>`}
  else if(f.n){const q=D.N.length&&near(D.N,f.t,n=>n.t);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)}<small>Radar carried forward. ${pl}: ${q?pc(q.p):'–'}</small>`}
  else{const m=mv();$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)}<small>Radar${fi===D.r0?', latest scan':''}${m?', rain '+m:''}</small>`}
@@ -307,7 +313,13 @@ function axis(){const e=$('ax'),w=e.clientWidth||320,n=FR.length-1;if(n<1){e.inn
  if(g0>=0){const a=X(Math.max(0,g0-.5)),b=X(n);o+=`<path d="M${a+2} 34h${b-a-2}" stroke="#2F6486" stroke-width="2"/><text x="${a+4}" y="50" font-size="12" fill="#374151">Forecast, hourly steps (Irish time)</text>`}
  e.innerHTML=o}
 const icon=()=>$('play').innerHTML=playing?'<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>':'<svg viewBox="0 0 18 18"><path d="M4 1l13 8-13 8z"/></svg>';
-function toggle(v){playing=v;icon();clearInterval(pt);if(playing)pt=setInterval(()=>{if(!document.hidden)setF(fi+1>=FR.length?0:fi+1)},520)}
+let last=0,hold=0;
+function run(t){if(!playing)return;requestAnimationFrame(run);const dt=t-last;if(dt<38)return;last=t;if(document.hidden||!VIS||dt>1000||!FR.length)return;if(hold>0){hold-=dt;return}
+ const a=pos,end=FR.length-1;if(a>=end){hold=300;setF(0);return}
+ let n=a+dt/(FR[Math.floor(a)].k==='grid'?620:480);if(D.r0>0&&a<D.r0&&n>=D.r0){n=D.r0;hold=900}if(n>=end){n=end;hold=1100}
+ const s0=performance.now();setF(n);slow=slow*.9+(performance.now()-s0)*.1;if(slow>26&&SCL>1){SCL=1;slow=0;IMG=null}}
+function toggle(v){playing=v;icon();TAGGED=null;if(playing){last=performance.now();hold=0;requestAnimationFrame(run)}else paint()}
+new IntersectionObserver(e=>VIS=e[0].isIntersecting).observe($('map'));
 $('play').onclick=()=>toggle(!playing);$('t').oninput=e=>{toggle(false);setF(+e.target.value)};
 
 /* zoomable map: OpenStreetMap vector tiles from OpenFreeMap, restyled so the base stays quiet and the rain sits under the names */
@@ -323,7 +335,7 @@ const STYLE=()=>({version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontsta
  {id:'coast',type:'line',source:'o','source-layer':'water',filter:['==',['get','class'],'ocean'],paint:{'line-color':'#66717d','line-width':1.1}},
  {id:'river',type:'line',source:'o','source-layer':'waterway',minzoom:8,filter:['==',['get','class'],'river'],paint:{'line-color':'#d3dbe2','line-width':[...RD,8,.6,14,4]}},
  road('small',['minor','service','tertiary'],11,[11,.5,14,3],'#e6e3de'),road('second',['secondary'],9,[9,.6,14,5],'#dedbd5'),road('main',['primary','trunk'],7,[7,.6,14,7],'#d3cfc9'),road('motor',['motorway'],5,[5,.7,14,8],'#bcb7b0'),
- {id:'wx',type:'raster',source:'wx',paint:{'raster-opacity':.95,'raster-fade-duration':0,'raster-resampling':'linear'}},
+ {id:'wx',type:'raster',source:'wx',paint:{'raster-opacity':.92,'raster-fade-duration':0,'raster-resampling':'linear'}},
  {id:'county-a',type:'line',source:'cty',maxzoom:9,paint:{'line-color':'#8e96a0','line-width':.8}},
  {id:'county-b',type:'line',source:'o','source-layer':'boundary',minzoom:9,filter:['all',['==',['get','admin_level'],6],['!=',['get','maritime'],1]],paint:{'line-color':'#7d8690','line-width':1.1,'line-dasharray':[4,2]}},
  {id:'nation',type:'line',source:'o','source-layer':'boundary',filter:['all',['in',['get','admin_level'],['literal',[2,4]]],['!=',['get','maritime'],1]],paint:{'line-color':'#59626d','line-width':1.4}},
@@ -333,7 +345,7 @@ const STYLE=()=>({version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontsta
 let GL=null;const spot=()=>({type:'Feature',properties:{n:here.n.split(',')[0]},geometry:{type:'Point',coordinates:[here.lo,here.la]}});
 const mark=m=>{m.getSource('me')?.setData(spot());const n=here.n.split(',')[0];for(const[l,c]of[['village',['village','hamlet','suburb']],['town',['town']],['city',['city']]])if(m.getLayer('place-'+l))m.setFilter('place-'+l,['all',['in',['get','class'],['literal',c]],['!=',nm,n]])};
 const ALL=[[-10.75,51.35],[-5.35,55.45]];
-async function zoomMap(){try{const B='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.';await Promise.all([lib(B+'css'),lib(B+'js')]);$('map').classList.add('zoom');cv.width=1400;cv.height=Math.round(1400*MH/MW);draw2();
+async function zoomMap(){try{const B='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.';await Promise.all([lib(B+'css'),lib(B+'js')]);$('map').classList.add('zoom');draw2();
   const m=new maplibregl.Map({container:'gl',style:STYLE(),bounds:ALL,fitBoundsOptions:{padding:6},maxBounds:[[G.W-1.5,G.S-1],[G.E+1.5,G.N+1]],maxZoom:14,dragRotate:false,pitchWithRotate:false,cooperativeGestures:true,attributionControl:{compact:true}});
   m.touchZoomRotate.disableRotation();m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');m.addControl(new maplibregl.FullscreenControl({container:$('gl')}),'top-left');m.addControl(new maplibregl.ScaleControl({maxWidth:90}),'bottom-left');
   let got=false;m.on('data',e=>{if(e.sourceId==='o'&&e.tile)got=true});await new Promise((y,n)=>{m.on('style.load',y);m.on('error',e=>{if(!got&&e.sourceId==='o')n(e.error||Error('tiles'))});setTimeout(()=>n(Error('timeout')),2e4)});m.on('error',e=>{if(!got&&e.sourceId==='o'){$('map').classList.remove('zoom');$('lay').hidden=true;GL=null;size()}});GL=m;m.on('click',e=>pick(e.lngLat.lat,e.lngLat.lng));m.getCanvas().style.cursor='crosshair';$('gl').querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');m.once('idle',()=>$('gl').querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));mark(m);$('lay').hidden=false;paint()}
@@ -372,12 +384,12 @@ function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H)
  ballot()}
 async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);if(fresh||!RAD){try{RAD=await radar()}catch(e){RAD=null}}
  const[det,mean,mem,met]=await Promise.all([ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),ok(get(U.met,'text'))]);if(id!==seq)return;
- D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
+ D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,53.4,-8):[0,0];D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
  derive();
  const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
  $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
  if(got.length<3&&!RAD){$('say').textContent='The weather feeds did not answer';$('why').textContent='Check your connection, then reload the page.';return}
- words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=fi;frames();setF(k)}if((!GR||!GOK)&&!SNAP)setTimeout(async()=>{if(id!==seq)return;const v=await ok(grid());if(v)GR=v;if(v&&id===seq){const k=fi;frames();setF(k)}},2e4)}
+ words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=pos;frames();setF(k)}if((!GR||!GOK)&&!SNAP)setTimeout(async()=>{if(id!==seq)return;const v=await ok(grid());if(v)GR=v;if(v&&id===seq){const k=pos;frames();setF(k)}},2e4)}
  window.READY=1}
 function go(p){here=p;try{localStorage.setItem('rain-place',JSON.stringify(p))}catch(e){}$('hits').innerHTML='';$('q').value='';di=0;load()}
 const km=(a,b)=>Math.hypot((a.la-b.la)*111,(a.lo-b.lo)*66);
