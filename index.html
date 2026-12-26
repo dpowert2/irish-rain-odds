@@ -4,17 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Irish rain odds</title>
-<meta name="claude:search" content="A rain forecast for anywhere in Ireland, shown as probability curves. It has an illustrated relief map with moving radar and forecast rain, a chance-of-rain curve for the next two hours and 48 hours, odds for how much rain will fall on each day, and a scorecard of how each weather model did. Pick a place by search or by tapping the map.">
+<meta name="claude:search" content="A rain forecast for anywhere in Ireland, shown as probability curves. It has a shaded relief map with radar and forecast rain, the chance of rain for the next two hours and 48 hours, the chance of a dry spell between any two times, odds for how much rain will fall each day, and a scorecard of how each weather model did against ground sensors. Pick a place by search or by tapping the map.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Alegreya:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Alegreya:ital,wght@1,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#E2E6ED;--surface:#fff;--muted:#F3F4F6;--border:#E5E8EE;--ink:#111827;--body:#374151;--soft:#5B6472;--accent:#E84B3C;--blue:#7B9BB5;--deep:#2F6486;--dark:#1C1C2C;--grey:#D1D5DB}
 *{box-sizing:border-box;min-width:0;margin:0}
 body{background:var(--bg);color:var(--body);font:400 15px/1.55 Inter,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-h1,h2,h3{color:var(--ink);line-height:1.15;text-wrap:balance}h2{font-size:20px;font-weight:700}
+h1,h2,h3{color:var(--ink);line-height:1.15;text-wrap:balance}h2{font-size:20px;font-weight:700}h3{font-size:17px;font-weight:700;margin-top:26px}
 .card{background:var(--surface);border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);padding:24px}
 .sub{color:var(--soft);font-size:14px;margin-top:4px;max-width:68ch}
-button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0}
 :focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 svg text{font-family:Inter,sans-serif}
 .chart{width:100%;display:block;touch-action:pan-y;margin-top:12px}
@@ -42,12 +42,14 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px
 .side{display:contents}.mapc{order:1}.side>:last-child{order:2}
 @media(min-width:900px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.side{order:2;display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}}
 .mapc{padding:0;overflow:hidden;display:flex;flex-direction:column}
-#map{position:relative;aspect-ratio:var(--ar,.8);background:#3b8ea6;overflow:hidden;cursor:crosshair}
-#map>*{position:absolute;inset:0;width:100%;height:100%}#map svg,#map canvas{pointer-events:none}
-#tag{inset:12px auto auto 12px!important;width:auto!important;height:auto!important;background:rgba(255,255,255,.94);border-radius:14px;padding:8px 14px;color:var(--ink);font-weight:700;font-size:15px;line-height:1.3;pointer-events:none}#tag small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+#map{position:relative;aspect-ratio:var(--ar,.82);background:#b9d0db;overflow:hidden;cursor:crosshair}
+#map>*{position:absolute;inset:0;width:100%;height:100%}#map svg,#map canvas{pointer-events:none}#rain{mix-blend-mode:multiply}
+.tw{font:600 11px Inter,sans-serif;fill:#1d2730;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-opacity:.82;stroke-linejoin:round}.cw{font-weight:700;font-size:12px}
+.sea{font:italic 500 14px Alegreya,Georgia,serif;fill:#4f7282;letter-spacing:.14em}.gr{font:500 9.5px Inter,sans-serif;fill:#4d6b79}
+#tag{inset:10px auto auto 10px!important;width:auto!important;height:auto!important;background:rgba(255,255,255,.94);border-radius:8px;padding:7px 12px;color:var(--ink);font-weight:700;font-size:14px;line-height:1.3;pointer-events:none;max-width:72%}#tag small{display:block;font-weight:500;color:var(--soft);font-size:12.5px}
 .bar{display:flex;gap:14px;align-items:center;padding:14px 18px 4px}#play{width:48px;height:48px;flex:none;border-radius:50%;background:var(--dark);color:#fff;font-size:0}#play svg{width:18px;fill:#fff;vertical-align:middle}
 #t{flex:1;height:44px;accent-color:var(--deep)}
-.leg{padding:2px 18px 16px;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.leg i{display:inline-block;width:120px;height:10px;border-radius:5px;margin:0 6px}
+.leg{padding:2px 18px 16px;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.leg i{display:inline-block;width:120px;height:10px;border-radius:2px;margin:0 6px}
 </style>
 <header><strong>Irish rain odds</strong>
 <form id="f" autocomplete="off"><input id="q" type="search" placeholder="Search a town" aria-label="Search for a place in Ireland"><button type="button" id="loc">Use my location</button><div id="hits"></div></form></header>
@@ -56,50 +58,60 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px
 <section class="hero">
  <div class="side">
   <div class="card"><div id="place">Loading</div><h1 id="say">Reading the radar and the models</h1><p id="why" class="sub"></p>
-   <div class="nums"><div><b id="n1">–</b><span>chance of rain in the next hour</span></div><div><b id="n2">–</b><span id="n2l">peak chance in the next 24 hours</span></div><div><b id="n3">–</b><span id="n3l">most likely rain, next 24 hours</span></div></div></div>
-  <div class="card"><h2>The next two hours</h2><p class="sub">Chance that rain is falling, from radar tracking plus an allowance for drizzle.</p><svg id="c1" class="chart" height="230" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div></div>
+   <div class="nums"><div><b id="n1">–</b><span>chance of rain in the next hour</span></div><div><b id="n2">–</b><span id="n2l">chance it stays dry for three hours</span></div><div><b id="n3">–</b><span id="n3l">highest hourly chance, next 24 hours</span></div></div></div>
+  <div class="card"><h2>The next two hours</h2><p class="sub">Chance that rain or drizzle is falling in each ten minutes.</p><svg id="c1" class="chart" height="230" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div></div>
  </div>
- <div class="card mapc"><div id="map" role="img" aria-label="Illustrated map of Ireland with rain. Tap to choose a place."><img id="base" src="base.jpg" alt=""><canvas id="rain"></canvas><svg id="art" viewBox="0 0 1300 1560" preserveAspectRatio="none"></svg><div id="tag">Loading rain</div></div>
+ <div class="card mapc"><div id="map" role="img" aria-label="Relief map of Ireland with rain. Tap to choose a place."><img id="base" src="base.jpg" alt=""><canvas id="rain"></canvas><svg id="art"></svg><div id="tag">Loading rain</div></div>
   <div class="bar"><button id="play" aria-label="Play or pause"></button><input id="t" type="range" min="0" max="1" value="0" aria-label="Map time"></div>
   <div class="leg" id="leg"></div></div>
 </section>
 
 <section class="card"><h2>The next 48 hours</h2><p class="sub">Each layer is the chance of at least that much rain in the hour. The dashed line is Met Éireann's own published chance.</p>
 <svg id="c2" class="chart" height="320" role="img" aria-label="Hourly chance of rain for 48 hours"></svg><div class="read" id="r2"></div>
-<div class="keys"><span><i style="background:#c3d3e0"></i>Any rain (0.1 mm)</span><span><i style="background:#7B9BB5"></i>0.5 mm</span><span><i style="background:#2F6486"></i>1 mm</span><span><i style="background:#1C1C2C"></i>2 mm or more</span><span><i style="background:#E84B3C;height:3px;vertical-align:3px"></i>Met Éireann</span></div></section>
+<div class="keys"><span><i style="background:#c3d3e0"></i>Any rain or drizzle</span><span><i style="background:#7B9BB5"></i>0.5 mm</span><span><i style="background:#2F6486"></i>1 mm</span><span><i style="background:#1C1C2C"></i>2 mm or more</span><span><i style="background:#E84B3C;height:3px;vertical-align:3px"></i>Met Éireann</span></div></section>
 
 <style>
 .two{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.win{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;font-size:14px}.win select{height:44px;border:1px solid var(--grey);border-radius:12px;background:var(--muted);padding:0 10px;font-size:16px;max-width:100%}
+#wr{margin-top:12px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}#wr b{font-size:38px;font-weight:800;color:var(--ink);line-height:1}
 #days{display:grid;gap:2px;margin-top:12px}#days button{display:grid;grid-template-columns:84px minmax(0,1fr) 48px 92px;gap:10px;align-items:center;background:none;min-height:44px;padding:4px 10px;border-radius:12px;text-align:left;font-size:14px}
 #days button[aria-pressed=true]{background:var(--dark);color:#fff}#days button[aria-pressed=true] .b{background:#4a4a5e}#days .b{height:10px;border-radius:5px;background:var(--border);overflow:hidden}#days .b i{display:block;height:100%;background:var(--blue);border-radius:5px}#days b{color:inherit;text-align:right;font-variant-numeric:tabular-nums}#days span:last-child{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
 .dh{display:grid;grid-template-columns:84px minmax(0,1fr) 48px 92px;gap:10px;font-size:13px;color:var(--soft);padding:12px 10px 0}.dh span:nth-child(2){grid-column:2/4}.dh span:last-child{text-align:right}
-.sk{display:grid;gap:9px;margin-top:16px}.sk div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 34px 42px;gap:10px;align-items:center;font-size:14px}.sk .h{font-size:13px;color:var(--soft)}.sk .h b{font-weight:400;color:var(--soft)}.sk i{display:block;height:12px;border-radius:6px;background:var(--blue)}.sk b{color:var(--ink);text-align:right}
+.sk{display:grid;gap:9px;margin-top:16px}.sk div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 34px 56px;gap:10px;align-items:center;font-size:14px}.sk .h{font-size:13px;color:var(--soft)}.sk .h b{font-weight:400;color:var(--soft)}.sk i{display:block;height:12px;border-radius:6px;background:var(--blue)}.sk b{color:var(--ink);text-align:right}.sk.one div{grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px}@media(max-width:600px){.sk div{grid-template-columns:minmax(0,104px) minmax(0,1fr) 30px 58px}.sk.one div{grid-template-columns:minmax(0,118px) minmax(0,1fr) 44px}}
 footer{font-size:13px;color:var(--soft);max-width:90ch;padding:4px 4px 0}footer p+p{margin-top:8px}a{color:var(--deep)}
 </style>
 <section class="two">
+ <div class="card"><h2>Will it stay dry?</h2><p class="sub">Chance of no rain at all from now until each time. Hours are not independent, so this comes from 3,000 simulated versions of the next two days.</p><svg id="c6" class="chart" height="250" role="img" aria-label="Chance of staying dry from now until each hour"></svg><div class="read" id="r6"></div>
+  <div class="win"><label for="wa">Or pick a window, from</label><select id="wa"></select><label for="wb">to</label><select id="wb"></select></div><div id="wr"></div></div>
  <div class="card"><h2>Ten days ahead</h2><div class="dh"><span>Day</span><span>Chance of 1 mm or more</span><span>Likely range</span></div><div id="days"></div></div>
- <div class="card"><h2 id="exh">How much rain?</h2><p class="sub">Read up from an amount to see the chance of getting at least that much. Thin lines are the separate forecasting systems, so a wide spread means they disagree.</p><svg id="c3" class="chart" height="300" role="img" aria-label="Chance of exceeding each rainfall amount"></svg><div class="read" id="r3"></div></div>
 </section>
 <section class="two">
- <div class="card"><h2>Which model got it right?</h2><p class="sub">Hourly forecasts scored on whether it rained. 100 is perfect and 0 is no better than quoting the average chance. Gauges: 24 Met Éireann stations, 25 and 26 December 2026. Radar: 40 places, 20 to 26 December.</p><div class="sk" id="sk"></div><h2 style="margin-top:26px;font-size:17px">Radar misses drizzle</h2><p class="sub">Share of rainy hours at the gauges that radar also saw, by how much fell. The page adds back the drizzle that radar misses.</p><div class="sk" id="ct"></div></div>
- <div class="card"><h2>How far ahead does radar help?</h2><p class="sub">Score for radar tracking at each lead time, on the same scale. The dashed line is the model blend, which takes over after about an hour.</p><svg id="c4" class="chart" height="230" role="img" aria-label="Radar tracking score by lead time"></svg>
- <h2 style="margin-top:22px;font-size:17px">When it said 70%, did it rain 70% of the time?</h2><p class="sub">Across: the chance forecast. Up: how often gauges recorded rain. On the dotted line is ideal.</p><svg id="c5" class="chart" height="230" role="img" aria-label="Forecast chance against how often it rained"></svg></div>
+ <div class="card"><h2 id="exh">How much rain?</h2><p class="sub">Read up from an amount to see the chance of getting at least that much. Thin lines are the separate forecasting systems, so a wide spread means they disagree.</p><svg id="c3" class="chart" height="300" role="img" aria-label="Chance of exceeding each rainfall amount"></svg><div class="read" id="r3"></div></div>
+ <div class="card"><h2>Which forecast got it right?</h2><p class="sub">Hourly forecasts scored on whether rain or drizzle fell, at 14 Met Éireann weather sensors, 19 to 26 December 2026. 100 is perfect and 0 is no better than quoting the average chance. Each was tested on days it had not seen.</p><div class="sk one" id="sk"></div>
+ <h3>Dry spells</h3><p class="sub">Score for the chance of a fully dry spell. Treating each hour as independent, the usual shortcut, fails as the spell gets longer.</p><div class="sk" id="wk"></div></div>
 </section>
-<footer><p><b>How it works.</b> Up to about an hour ahead, the page measures how the radar rain is moving and carries it forward. After that it averages seven models, with WeatherNext 3 counting three times because it scored best. The result is corrected against rain gauges. From day three it leans on the full spread of the ensemble runs. The corrections come from a week of radar and 40 hours of gauge readings, so treat the scores as an early result. Small showers can still form or vanish without warning.</p>
+<section class="two">
+ <div class="card"><h2>Radar helps for about 40 minutes</h2><p class="sub">Score for the chance of rain in a ten-minute slot, by how far ahead, at five sensors within reach of the Dublin radar. Radar alone scores below the models because it misses drizzle.</p><svg id="c4" class="chart" height="250" role="img" aria-label="Score by lead time for radar, models and both"></svg>
+ <div class="keys"><span><i style="background:#1C1C2C"></i>Radar and models together</span><span><i style="background:#7B9BB5"></i>Models only</span><span><i style="background:#E84B3C"></i>Radar only</span></div>
+ <h3>Radar misses drizzle</h3><p class="sub">Share of rainy hours at rain gauges that radar also saw, by how much fell.</p><div class="sk one" id="ct"></div></div>
+ <div class="card"><h2>When it said 70%, did it rain 70% of the time?</h2><p class="sub">Across: the chance forecast. Up: how often the sensors recorded rain. On the dotted line is ideal.</p><svg id="c5" class="chart" height="250" role="img" aria-label="Forecast chance against how often it rained"></svg></div>
+</section>
+<footer><p><b>How it works.</b> Each hour's chance comes from one statistical model that reads seven forecasts together. It was fitted to eight days of minute-by-minute readings from Met Éireann weather sensors, which detect drizzle that radar misses. It also reads forecast low cloud, because drizzle can fall from low cloud when the models predict no rain. For the next 40 minutes it also uses live radar, tracked forward. Dry-spell odds come from simulating the next two days 3,000 times, with wet and dry hours clustering the way the sensors show they do. Forecasts more than a day ahead are pulled towards the average, because older forecasts were measurably less reliable. An hour counts as rainy if a sensor would detect at least five minutes of rain or drizzle. Eight days is a short record and it was mostly mild, drizzly weather, so the scores will move as more data comes in.</p>
 <p id="src"></p>
-<p>Radar and forecast: <a href="https://www.met.ie">Met Éireann</a> (CC BY 4.0, processed here; Met Éireann accepts no liability for errors). Models: Google WeatherNext 2 and 3, ECMWF, UK Met Office, KNMI, DWD and NOAA through <a href="https://open-meteo.com">Open-Meteo</a> (free tier, non-commercial use). Live radar tiles: <a href="https://www.rainviewer.com">RainViewer</a>. Terrain: Mapzen/AWS. Rivers: Natural Earth. For official warnings, use <a href="https://www.met.ie/warnings">met.ie</a>.</p></footer>
+<p>Radar, sensors and forecast: <a href="https://www.met.ie">Met Éireann</a> (CC BY 4.0, processed here; Met Éireann accepts no liability for errors). Models: Google WeatherNext 2 and 3, ECMWF, UK Met Office, KNMI, DWD and NOAA through <a href="https://open-meteo.com">Open-Meteo</a> (free tier, non-commercial use). Live radar tiles: <a href="https://www.rainviewer.com">RainViewer</a>. Terrain: Mapzen/AWS. Rivers and boundaries: Natural Earth. For official warnings, use <a href="https://www.met.ie/warnings">met.ie</a>.</p></footer>
 </main>
 <script>
 {
-const CAL={"0.1":{"cal":{"wn3":[-3.8339,1.5021,0.6294],"knmi_harmonie_arome_europe":[-3.4137,0.7076,1.2966],"ukmo_uk_deterministic_2km":[-3.3959,0.7857,1.1367],"dwd_icon_eu_eps_ensemble_mean":[-3.0532,1.1953,0.6472],"ecmwf_ifs025_ensemble_mean":[-4.2709,0.5907,1.7188],"google_weathernext2_ensemble_mean":[-3.9575,0.3579,2.0175],"gfs_global":[-3.2086,0.6695,1.2808]},"re":[0.2538,1.1804],"clim":0.1531,"g":[0.7857594150858102,0.7491598098177001]},"rel":[[0.144,0.153,229],[0.309,0.311,228],[0.482,0.471,189],[0.707,0.738,141],[0.864,0.838,173]],"skill":{"wn3":0.43,"knmi_harmonie_arome_europe":0.41,"ukmo_uk_deterministic_2km":0.403,"dwd_icon_eu_eps_ensemble_mean":0.396,"ecmwf_ifs025_ensemble_mean":0.386,"google_weathernext2_ensemble_mean":0.385,"gfs_global":0.38,"blend":0.444},"0.5":{"cal":{"wn3":[-6.4311,2.2807,0.2365],"knmi_harmonie_arome_europe":[-5.2602,0.7129,1.3566],"ukmo_uk_deterministic_2km":[-5.4811,1.1774,0.9003],"dwd_icon_eu_eps_ensemble_mean":[-5.1592,1.9964,0.0169],"ecmwf_ifs025_ensemble_mean":[-6.6346,0.8362,1.8457],"google_weathernext2_ensemble_mean":[-6.0742,0.673,2.0013],"gfs_global":[-5.1618,0.6824,1.4029]},"re":[0.2525,1.1846],"clim":0.0573,"g":[1.1250174142656757,1.0936442754697266]},"1":{"cal":{"wn3":[-8.4146,1.6978,1.2883],"knmi_harmonie_arome_europe":[-6.3124,0.5796,1.5519],"ukmo_uk_deterministic_2km":[-7.2553,1.3078,1.1252],"dwd_icon_eu_eps_ensemble_mean":[-6.3758,1.2822,0.8944],"ecmwf_ifs025_ensemble_mean":[-8.1794,1.5983,1.3456],"google_weathernext2_ensemble_mean":[-7.3357,1.4233,1.4277],"gfs_global":[-6.6073,0.9279,1.3875]},"re":[0.4337,1.2558],"clim":0.03,"g":[0.9880166048800236,1.1500992924924156]},"2":{"cal":{"wn3":[-11.0214,1.732,1.7218],"knmi_harmonie_arome_europe":[-7.569,0.696,1.3787],"ukmo_uk_deterministic_2km":[-8.8369,1.3067,1.175],"dwd_icon_eu_eps_ensemble_mean":[-7.847,1.1625,1.0469],"ecmwf_ifs025_ensemble_mean":[-10.285,1.2923,1.9692],"google_weathernext2_ensemble_mean":[-8.3698,0.9588,1.7476],"gfs_global":[-8.5136,0.8723,1.6606]},"re":[0.5005,1.2119],"clim":0.0097,"g":[0.09385308238243817,1.055869040317779]},"nc":{"10":[0.701,6.0,-5.385,7.803],"20":[0.604,13.0,-5.103,7.34],"30":[0.536,18.0,-4.779,6.795],"40":[0.488,25.0,-4.6,6.559],"60":[0.439,34.0,-4.413,6.205],"90":[0.383,34.0,-3.922,5.292],"120":[0.356,34.0,-3.586,4.748]},"gskill":{"wn3":0.328,"knmi_harmonie_arome_europe":0.227,"ukmo_uk_deterministic_2km":0.248,"dwd_icon_eu_eps_ensemble_mean":0.253,"ecmwf_ifs025_ensemble_mean":0.269,"google_weathernext2_ensemble_mean":0.242,"gfs_global":0.245,"blend":0.303},"dz":[0.5448014011179497,0.6402089924094618],"catch":[["0.1 mm",0.15],["0.2 to 0.4 mm",0.24],["0.5 to 0.9 mm",0.53],["1 mm or more",0.82]],"n":960};
+const M={"ids":["google_weathernext3_ensemble_mean","knmi_harmonie_arome_europe","ukmo_uk_deterministic_2km","dwd_icon_eu_eps_ensemble_mean","ecmwf_ifs025_ensemble_mean","google_weathernext2_ensemble_mean","gfs_global"],"st":[-2.1482,0.5998,0.2283,0.3049,0.2734,0.4547,0.3166,0.013,-0.0945,0.1589,0.1115,-0.1932,-0.2508,0.2928,0.1317],"thr":{"0.5":[-4.4539,0.6995,0.468,-0.0049,0.1993,0.2748,0.4489,0.3428,-0.3212,0.0319,0.3637,-0.3354,-0.2393,0.3084,-0.0487],"1":[-5.5077,0.4726,0.1853,0.161,0.1159,0.4027,0.4071,0.4607,0.0517,0.1126,0.4023,-0.3944,-0.3347,0.0945,-0.033],"2":[-6.8377,0.2711,0.1823,0.2059,0.1569,0.3193,0.2318,0.2442,0.1507,0.1328,0.1509,-0.0221,-0.0153,0.0378,0.0179]},"age":[-0.0811,0.8642],"slot":{"0":[-1.3467,4.7732,0.8546],"10":[-1.3877,3.8261,0.8373],"20":[-1.4068,3.07,0.8365],"30":[-1.3535,2.5356,0.8499],"40":[-1.2672,1.8359,0.8755],"50":[-1.1992,1.3616,0.8991],"60":[-1.1639,1.1249,0.9122],"70":[-1.106,0.7777,0.934],"80":[-1.0432,0.3485,0.9594],"90":[-1.0278,0.2931,0.9633],"100":[-0.9994,0.0788,0.9744],"110":[-0.9928,0.04,0.9746]},"mo":[-0.9913,0.9829],"w60":[-0.4349,2.7087,1.5959,1.1206],"cop":[0.1134,0.5504],"g3":[-2.0839,0.7808,0.4118,0.3655,0.3491,0.4936,0.3418],"one":{"google_weathernext3_ensemble_mean":[-2.0919,1.6792,0.5528],"knmi_harmonie_arome_europe":[-1.5983,0.9108,1.4409],"ukmo_uk_deterministic_2km":[-1.6443,0.97,1.3596],"dwd_icon_eu_eps_ensemble_mean":[-1.293,0.8937,1.0272],"ecmwf_ifs025_ensemble_mean":[-2.3323,0.8643,1.3069],"google_weathernext2_ensemble_mean":[-1.9615,0.4948,1.4865],"gfs_global":[-1.51,0.7391,1.1771]},"skill":{"google_weathernext3_ensemble_mean":0.425,"knmi_harmonie_arome_europe":0.374,"ukmo_uk_deterministic_2km":0.385,"dwd_icon_eu_eps_ensemble_mean":0.305,"ecmwf_ifs025_ensemble_mean":0.374,"google_weathernext2_ensemble_mean":0.302,"gfs_global":0.335,"blend":0.466,"old":0.377},"sk":[[0.0,0.384,0.509,0.566],[10.0,0.387,0.507,0.552],[20.0,0.37,0.505,0.531],[30.0,0.352,0.503,0.516],[40.0,0.336,0.5,0.504],[50.0,0.322,0.499,0.496],[60.0,0.311,0.497,0.49],[70.0,0.288,0.495,0.487],[80.0,0.264,0.493,0.485],[90.0,0.251,0.491,0.484],[100.0,0.237,0.489,0.483],[110.0,0.227,0.488,0.482]],"win":[[3.0,0.494,0.455],[6.0,0.478,0.36],[12.0,0.426,0.173],[24.0,0.259,0.006]],"rel":[[0.043,0.032],[0.153,0.13],[0.245,0.274],[0.351,0.367],[0.45,0.467],[0.545,0.587],[0.651,0.589],[0.751,0.744],[0.852,0.844],[0.964,0.97]],"catch":[["0.1 mm",0.15],["0.2 to 0.4 mm",0.24],["0.5 to 0.9 mm",0.53],["1 mm or more",0.82]],"dry":[0,1,-1.5895,0.6363,1.5384]};
 const $=i=>document.getElementById(i),G={W:-11.2,E:-5.0,S:51.15,N:55.65};
 const merc=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2,MX=lo=>(lo+180)/360;
-const MW=1300,my0=merc(G.N),my1=merc(G.S),mx0=MX(G.W),mx1=MX(G.E),MH=MW*(my1-my0)/(mx1-mx0);
+const MW=1400,my0=merc(G.N),my1=merc(G.S),mx0=MX(G.W),mx1=MX(G.E),MH=MW*(my1-my0)/(mx1-mx0);
 const P=(la,lo)=>[(MX(lo)-mx0)/(mx1-mx0)*MW,(merc(la)-my0)/(my1-my0)*MH];
 const inv=(x,y)=>[Math.atan(Math.sinh(Math.PI*(1-2*(my0+y/MH*(my1-my0)))))*180/Math.PI,(mx0+x/MW*(mx1-mx0))*360-180];
-$('map').style.setProperty('--ar',MW/MH);$('art').setAttribute('viewBox',`0 0 ${MW} ${MH}`);
+$('map').style.setProperty('--ar',MW/MH);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),pc=p=>p==null?'–':p<.01?'<1%':p>.99?'>99%':Math.round(p*100)+'%';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sig=x=>1/(1+Math.exp(-x));
+const terp=(x,xs,ys)=>{if(x<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(x<=xs[i])return ys[i-1]+(ys[i]-ys[i-1])*(x-xs[i-1])/(xs[i]-xs[i-1]);return ys.at(-1)};
 const hm=t=>new Date(t*1e3).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Dublin'}),dn=(t,l='short')=>new Date(t*1e3).toLocaleDateString('en-IE',{weekday:l,timeZone:'Europe/Dublin'}),dk=t=>new Date(t*1e3).toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'});
 
 /* data access: live first, saved copy if the page is not allowed out */
@@ -110,41 +122,49 @@ const get=async(u,k)=>{if(!SNAP)return raw(u,k);const v=SNAP.res[u];if(v==null)t
 const RV='https://api.rainviewer.com/public/weather-maps.json';
 const MEAN=['google_weathernext3_ensemble_mean','dwd_icon_eu_eps_ensemble_mean','ecmwf_ifs025_ensemble_mean','google_weathernext2_ensemble_mean'],DET=['knmi_harmonie_arome_europe','ukmo_uk_deterministic_2km','gfs_global'];
 const MEM=['ecmwf_ifs025_ensemble','google_weathernext2_ensemble','icon_eu_eps','ukmo_global_ensemble_20km','ecmwf_aifs025_ensemble'];
-const NAME={wn3:'WeatherNext 3',knmi_harmonie_arome_europe:'KNMI Harmonie',ukmo_uk_deterministic_2km:'UK Met Office 2 km',dwd_icon_eu_eps_ensemble_mean:'DWD ICON ensemble',ecmwf_ifs025_ensemble_mean:'ECMWF ensemble',google_weathernext2_ensemble_mean:'WeatherNext 2',gfs_global:'NOAA GFS',blend:'This page (blend)',ecmwf_ifs025_ensemble:'ECMWF',google_weathernext2_ensemble:'WeatherNext 2',icon_eu_eps:'DWD ICON',ukmo_global_ensemble_20km:'UK Met Office',ecmwf_aifs025_ensemble:'ECMWF AI'};
+const NAME={google_weathernext3_ensemble_mean:'WeatherNext 3',knmi_harmonie_arome_europe:'KNMI Harmonie',ukmo_uk_deterministic_2km:'UK Met Office 2 km',dwd_icon_eu_eps_ensemble_mean:'DWD ICON ensemble',ecmwf_ifs025_ensemble_mean:'ECMWF ensemble',google_weathernext2_ensemble_mean:'WeatherNext 2',gfs_global:'NOAA GFS',blend:'This page',old:'Previous version',ecmwf_ifs025_ensemble:'ECMWF',google_weathernext2_ensemble:'WeatherNext 2',icon_eu_eps:'DWD ICON',ukmo_global_ensemble_20km:'UK Met Office',ecmwf_aifs025_ensemble:'ECMWF AI'};
 const FC='https://api.open-meteo.com/v1/forecast?',EN='https://ensemble-api.open-meteo.com/v1/ensemble?',Q='&timeformat=unixtime&hourly=precipitation';
 const at=p=>`latitude=${p.la.toFixed(3)}&longitude=${p.lo.toFixed(3)}`;
-const URLS=p=>({det:FC+at(p)+Q+'&forecast_days=3&models='+DET,mean:EN+at(p)+Q+'&forecast_days=10&models='+MEAN,mem:EN+at(p)+Q+'&forecast_days=10&models='+MEM,met:`https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=${p.la.toFixed(3)};long=${p.lo.toFixed(3)}`});
+const URLS=p=>({det:FC+at(p)+Q+',cloud_cover_low&forecast_days=3&models='+DET,mean:EN+at(p)+Q+'&forecast_days=10&models='+MEAN,mem:EN+at(p)+Q+'&forecast_days=10&models='+MEM,met:`https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=${p.la.toFixed(3)};long=${p.lo.toFixed(3)}`});
 const NX=9,NY=9,GP=[...Array(NX*NY)].map((_,i)=>[55.5-(i/NX|0)*.525,-10.9+(i%NX)*.72]);
 const gq=`latitude=${GP.map(p=>p[0].toFixed(3))}&longitude=${GP.map(p=>p[1].toFixed(3))}`+Q+'&forecast_days=3&models=';
 const GRID=[EN+gq+MEAN[0],FC+gq+DET.slice(0,2)];
 
-/* calibrated blend */
-const key=m=>m===MEAN[0]?'wn3':m,TH=['0.1','0.5','1','2'];
-const lg=p=>{p=clamp(p,1e-4,.9999);return Math.log(p/(1-p))},fix=(p,th)=>p==null?null:sig(CAL[th].g[0]+CAL[th].g[1]*lg(p)),WT=m=>m===MEAN[0]?3:1;
+/* the joint model: one logistic regression over every forecast's rain amount in the hour and in the hours either side */
 const g=v=>v==null?null:Math.log1p(10*v);
-const cal=(m,th,s,i)=>{const a=g(s[i]);if(a==null)return null;const l=g(s[i-1])??a,r=g(s[i+1])??a,c=CAL[th].cal[key(m)];return sig(c[0]+c[1]*a+c[2]*(l+r)/2)};
-function series(j,ms){const o={};if(!j)return o;for(const m of ms){const a=j.hourly['precipitation_'+m]||(ms.length===1&&j.hourly.precipitation);if(a&&a.some(v=>v!=null))o[m]={t0:j.hourly.time[0],a}}return o}
+function feats(S,ids,t){const f=ids.map(m=>{const s=S[m];if(!s)return null;const i=(t-s.t0)/3600,a=g(s.a[i]);if(a==null)return null;const l=g(s.a[i-1])??a,r=g(s.a[i+1])??a;return[a,(l+r)/2]}),ok=f.filter(Boolean);
+ if(ok.length<Math.min(3,ids.length))return null;const mu=[0,1].map(k=>ok.reduce((a,b)=>a+b[k],0)/ok.length);return f.map(x=>x||mu)}
+const lin=(c,f)=>f.reduce((z,x,i)=>z+c[1+2*i]*x[0]+c[2+2*i]*x[1],c[0]);
+const aged=(z,lead)=>{const w=clamp((lead-12)/24,0,1);return z*(1-w)+(M.age[0]+M.age[1]*z)*w};
+function series(j,ms,v='precipitation'){const o={};if(!j)return o;for(const m of ms){const a=j.hourly[v+'_'+m]||(ms.length===1&&j.hourly.precipitation);if(a&&a.some(v=>v!=null))o[m]={t0:j.hourly.time[0],a}}return o}
 function members(j){const o={};if(!j)return o;for(const k in j.hourly){const m=MEM.find(m=>k.endsWith('_'+m));if(m)(o[m]=o[m]||[]).push(j.hourly[k])}return{t0:j.hourly.time[0],o}}
 function parseMet(x){if(!x)return null;const o={};for(const e of new DOMParser().parseFromString(x,'text/xml').getElementsByTagName('time')){const r=e.getElementsByTagName('precipitation')[0];if(!r)continue;const a=Date.parse(e.getAttribute('from'))/1e3,b=Date.parse(e.getAttribute('to'))/1e3;if(b-a===3600)o[b]={mm:+r.getAttribute('value'),p:r.getAttribute('probability')==null?null:+r.getAttribute('probability')/100}}return o}
-let D=null;
+let D=null;const TH=['0.5','1','2'];
 function blend(D){const h0=Math.floor(now/3600)*3600,H=[];
- for(let k=1;k<=54;k++){const t=h0+k*3600,row={t:t-3600,p:[],each:{}};
-  TH.forEach((th,q)=>{let ps=0,wt=0;for(const m in D.s){const s=D.s[m],i=(t-s.t0)/3600;let p=cal(m,th,s.a,i);
-    if(m===DET[0]&&D.met&&D.met[t]){const mm=[-1,0,1].map(d=>D.met[t+d*3600]?.mm),p2=cal(m,th,mm,1);p=p==null?p2:(p+p2)/2}
-    if(p!=null){ps+=p*WT(m);wt+=WT(m);if(!q)row.each[m]=fix(p,th)}}
-   let v=wt?ps/wt:null;if(!q)row.q=v;v=fix(v,th);
-   const lead=(t-now)/3600;if(v!=null&&lead>40&&D.mem.o){const f=frac(D.mem,t,+th);if(f!=null){const w=clamp((lead-40)/30,0,1);v=v*(1-w)+f*w}}
-   row.p[q]=q&&v!=null&&row.p[q-1]!=null?Math.min(v,row.p[q-1]):v});
-  row.met=D.met?.[t]?.p??null;const w=[];for(const m in D.s){const v=D.s[m].a[(t-D.s[m].t0)/3600];if(v!=null)w.push(v)}row.mm=w.length?w.reduce((a,b)=>a+b)/w.length:null;H.push(row)}
+ for(let k=1;k<=54;k++){const t=h0+k*3600,lead=(t-now)/3600,f=feats(D.s,M.ids,t),row={t:t-3600,p:[null,null,null,null],each:{},z:null};
+  if(f){const ad=Math.max(...f.map(x=>Math.max(x[0],x[1])))<Math.log1p(.5)?1:0,cl=DET.map(m=>D.c[m]?.a[(t-D.c[m].t0)/3600]).filter(v=>v!=null),lc=cl.length?cl.reduce((a,b)=>a+b)/cl.length/100:.6;
+   row.z=aged(M.dry[0]+M.dry[1]*lin(M.st,f)+M.dry[2]*ad+M.dry[3]*lc+M.dry[4]*ad*lc,lead);row.p[0]=sig(row.z);TH.forEach((th,q)=>row.p[q+1]=Math.min(row.p[q],sig(aged(lin(M.thr[th],f),lead))));
+   M.ids.forEach((m,i)=>{if(D.s[m]&&g(D.s[m].a[(t-D.s[m].t0)/3600])!=null)row.each[m]=sig(aged(lin(M.one[m],[f[i]]),lead))})}
+  if(lead>40&&D.mem.o)[.1,.5,1,2].forEach((th,q)=>{const fr=frac(D.mem,t,th);if(fr!=null){const w=clamp((lead-40)/30,0,1),v=row.p[q]==null?fr:row.p[q]*(1-w)+fr*w;row.p[q]=q?Math.min(v,row.p[q-1]??1):v}});
+  row.met=D.met?.[t]?.p??null;H.push(row)}
  return H}
-const frac=(M,t,th)=>{let a=0,n=0;for(const m in M.o){const i=(t-M.t0)/3600,v=M.o[m].map(s=>s[i]).filter(v=>v!=null);if(v.length>2){a+=v.filter(x=>x>=th).length/v.length;n++}}return n?a/n:null};
-function daily(M){const d={},out=[];if(!M.o)return out;const any=Object.values(M.o)[0];if(!any)return out;
- for(let i=0;i<any[0].length;i++){const t=M.t0+i*3600-3600;if(t<Math.floor(now/3600)*3600)continue;(d[dk(t)]=d[dk(t)]||{t,ix:[]}).ix.push(i)}
- for(const k in d){const sys={};for(const m in M.o){const v=M.o[m].map(s=>{let q=0;for(const i of d[k].ix){if(s[i]==null)return null;q+=s[i]}return q}).filter(x=>x!=null);if(v.length>2)sys[m]=v}
+const frac=(Mm,t,th)=>{let a=0,n=0;for(const m in Mm.o){const i=(t-Mm.t0)/3600,v=Mm.o[m].map(s=>s[i]).filter(v=>v!=null);if(v.length>2){a+=v.filter(x=>x>=th).length/v.length;n++}}return n?a/n:null};
+function daily(Mm){const d={},out=[];if(!Mm.o)return out;const any=Object.values(Mm.o)[0];if(!any)return out;
+ for(let i=0;i<any[0].length;i++){const t=Mm.t0+i*3600-3600;if(t<Math.floor(now/3600)*3600)continue;(d[dk(t)]=d[dk(t)]||{t,ix:[]}).ix.push(i)}
+ for(const k in d){const sys={};for(const m in Mm.o){const v=Mm.o[m].map(s=>{let q=0;for(const i of d[k].ix){if(s[i]==null)return null;q+=s[i]}return q}).filter(x=>x!=null);if(v.length>2)sys[m]=v}
   const n=Object.keys(sys).length;if(!n||(out.length&&d[k].ix.length<20))continue;const all=[];for(const m in sys)for(const v of sys[m])all.push([v,1/n/sys[m].length]);all.sort((a,b)=>a[0]-b[0]);
   const qt=q=>{let c=0;for(const[v,w]of all){c+=w;if(c>=q-1e-9)return v}return all.at(-1)[0]};
   out.push({t:d[k].t,sys,p:x=>all.reduce((a,[v,w])=>a+(v>=x-1e-9?w:0),0),lo:qt(.1),mid:qt(.5),hi:qt(.9)})}
  return out.slice(0,10)}
+
+/* dry spells: a Gaussian copula. Each hour keeps its own chance, and a shared factor plus an hour-to-hour memory make wet and dry hours cluster */
+const qn=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416];
+ if(p<.02425){const q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ if(p>.97575)return-qn(1-p);const q=p-.5,r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)};
+function paths(mg){const N=3000,K=mg.length,[w,ph]=M.cop,a=mg.map(p=>qn(clamp(p,.002,.998))),W=new Uint8Array(N*K),sw=Math.sqrt(w),s1=Math.sqrt(1-w),sp=Math.sqrt(1-ph*ph);let s=20261226;
+ const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.283185307179586*rnd());
+ for(let i=0;i<N;i++){const C=gs();let A=gs();for(let j=0;j<K;j++){A=ph*A+sp*gs();W[i*K+j]=sw*C+s1*A<a[j]?1:0}}return{N,K,W}}
+const dryP=(S,a,b)=>{if(!S||b<=a)return null;let c=0;for(let i=0;i<S.N;i++){let d=1;for(let j=a;j<b;j++)if(S.W[i*S.K+j]){d=0;break}c+=d}return c/S.N};
 
 /* radar: tiles at zoom 6 (3x3, 512px) reduced to a 768 field */
 const RN=768,RX=29/64,RY=19/64,RS=3/64,CLS=[[0x88ddee,.35],[0x00a3e0,.8],[0x0077aa,1.6],[0x005588,3],[0xffee00,6],[0xffaa00,12],[0xff4400,24],[0xc10000,50]].map(([c,v])=>[c>>16,c>>8&255,c&255,v]);
@@ -152,11 +172,13 @@ const rp=(la,lo)=>[(MX(lo)-RX)/RS*RN,(merc(la)-RY)/RS*RN],kmpx=la=>40075*Math.co
 async function field(host,fr){const c=document.createElement('canvas');c.width=c.height=RN;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;
  await Promise.all([...Array(9)].map(async(_,i)=>{const b=await get(`${host}${fr.path}/512/6/${29+i%3}/${19+(i/3|0)}/2/0_0.png`,'blob');const u=URL.createObjectURL(b),im=new Image;im.src=u;await im.decode();x.drawImage(im,i%3*256,(i/3|0)*256,256,256);URL.revokeObjectURL(u)}));
  const d=x.getImageData(0,0,RN,RN),a=d.data,F=new Float32Array(RN*RN);
- for(let i=0;i<F.length;i++){const k=i*4;if(a[k+3]<128)continue;let v=.15;if(a[k+3]>250){let bd=1e9;for(const q of CLS){const e=(a[k]-q[0])**2+(a[k+1]-q[1])**2+(a[k+2]-q[2])**2;if(e<bd){bd=e;v=q[3]}}}F[i]=v;
-  }
+ for(let i=0;i<F.length;i++){const k=i*4;if(a[k+3]<128)continue;let v=.15;if(a[k+3]>250){let bd=1e9;for(const q of CLS){const e=(a[k]-q[0])**2+(a[k+1]-q[1])**2+(a[k+2]-q[2])**2;if(e<bd){bd=e;v=q[3]}}}F[i]=v}
  return{t:fr.time,F,c:tint(F,c,x,d)}}
-const RC=[[.1,[176,214,240,120]],[.35,[120,183,226,165]],[.8,[64,142,204,190]],[1.6,[34,102,176,208]],[3,[24,62,136,220]],[6,[110,60,160,225]],[12,[196,54,128,232]],[50,[232,75,60,240]]];
-function tint(F,c,x,d){const a=d.data;for(let i=0;i<F.length;i++){const v=F[i],k=i*4;let q=null;for(const r of RC)if(v>=r[0])q=r[1];if(q){a[k]=q[0];a[k+1]=q[1];a[k+2]=q[2];a[k+3]=q[3]}else a[k+3]=0}x.putImageData(d,0,0);return c}
+const INK=[[.1,[205,220,234,0]],[.25,[158,190,222,150]],[.8,[98,150,203,205]],[2,[56,104,174,228]],[5,[54,62,142,238]],[10,[108,50,132,242]],[20,[166,44,104,246]],[50,[200,60,56,250]]],LI=INK.map(r=>Math.log(r[0]));
+function tint(F,c,x,d){const a=d.data,B=new Float32Array(F.length);
+ for(let y=1;y<RN-1;y++)for(let i=y*RN+1,e=i+RN-2;i<e;i++)B[i]=(Math.log1p(F[i]*8)*4+Math.log1p(F[i-1]*8)+Math.log1p(F[i+1]*8)+Math.log1p(F[i-RN]*8)+Math.log1p(F[i+RN]*8))/8;
+ for(let i=0;i<F.length;i++){const v=Math.expm1(B[i])/8,k=i*4;if(v<.1){a[k+3]=0;continue}const l=Math.log(v);let j=1;while(j<INK.length-1&&l>LI[j])j++;const f=clamp((l-LI[j-1])/(LI[j]-LI[j-1]),0,1),p=INK[j-1][1],q=INK[j][1];for(let n=0;n<4;n++)a[k+n]=p[n]+(q[n]-p[n])*f}
+ x.putImageData(d,0,0);return c}
 function motion(R,la,lo){const n=R.length;if(n<4)return[0,0,0];const q=4,W=RN/q,small=F=>{const o=new Float32Array(W*W);for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const v=F[y*RN+x];if(v)o[(y/q|0)*W+(x/q|0)]+=Math.log1p(v*5)}return o};
  const S=R.slice(-5).map(r=>small(r.F)),est=(h)=>{const[cx,cy]=rp(la,lo).map(v=>v/q);const vs=[];
   for(let j=3;j<S.length;j++){const A=S[j-3],B=S[j];let best=[-1,0,0],mp={};const x0=clamp(cx-h,12,W-12)|0,x1=clamp(cx+h,12,W-12)|0,y0=clamp(cy-h,12,W-12)|0,y1=clamp(cy+h,12,W-12)|0;
@@ -165,23 +187,25 @@ function motion(R,la,lo){const n=R.length;if(n<4)return[0,0,0];const q=4,W=RN/q,
    if(best[0]<.25)continue;const[s,u,v]=best,sub=(a,b)=>{const d=a-2*s+b;return a==null||b==null||!d?0:clamp(.5*(a-b)/d,-.5,.5)};vs.push([(u+sub(mp[(u-1)+','+v],mp[(u+1)+','+v]))*q/3,(v+sub(mp[u+','+(v-1)],mp[u+','+(v+1)]))*q/3,s])}
   return vs};
  let v=est(38);if(!v.length)v=est(75);if(!v.length)return[0,0,0];const md=k=>v.map(a=>a[k]).sort((a,b)=>a-b)[v.length>>1];return[md(0),md(1),md(2)]}
-function nowcast(R,u,H){const L=R.at(-1),[cx,cy]=rp(here.la,here.lo),K=kmpx(here.la),NC=Object.entries(CAL.nc).map(([k,v])=>[+k,...v.slice(1)]),out=[],base=Math.ceil(now/600)*600;
- const ip=(m,j)=>{let a=NC[0],b=NC.at(-1);for(let i=1;i<NC.length;i++)if(m<=NC[i][0]){a=NC[i-1];b=NC[i];break}const f=clamp((m-a[0])/(b[0]-a[0]||1),0,1);return a[j]+(b[j]-a[j])*f};
- for(let t=Math.floor(now/600)*600;t<=base+7200;t+=600){const tt=Math.max(t,now),m=(tt-L.t)/60,k=m/10,r=ip(m,1)/K,x=cx-u[0]*k,y=cy-u[1]*k;let n=0,w=0,s=0;
-  for(let j=Math.floor(y-r);j<=y+r;j++)for(let i=Math.floor(x-r);i<=x+r;i++){if(i<0||j<0||i>=RN||j>=RN)continue;const v=L.F[j*RN+i];n++;if(v>=.3)w++;s+=v}
-  let p=n?sig(ip(m,2)+ip(m,3)*Math.sqrt(w/n)):null;const h=H.find(h=>tt<h.t+3600);if(p!=null&&h?.q!=null)p=1-(1-p)*(1-sig(CAL.dz[0]+CAL.dz[1]*lg(h.q)));const mp=h?.p[0],wr=clamp(1-(m-35)/85,0,1);
-  if(p==null)p=mp;else if(mp!=null)p=p*wr+mp*(1-wr);out.push({t:tt,p,radar:wr,rate:n?s/n:0})}
+/* next two hours: tracked radar and the joint model, combined with weights fitted to minute-by-minute sensors at each lead time */
+const SL=Object.entries(M.slot).map(([k,v])=>[+k,...v]).sort((a,b)=>a[0]-b[0]),slot=(m,j)=>terp(m,SL.map(s=>s[0]),SL.map(s=>s[j]));
+function nowcast(R,u,H){const out=[],base=Math.ceil(now/600)*600,L=R?.at(-1),[cx,cy]=rp(here.la,here.lo),K=kmpx(here.la);
+ for(let t=Math.floor(now/600)*600;t<=base+7200;t+=600){const tt=Math.max(t,now),h=H.find(h=>tt<h.t+3600),z=h?.z??-.85;let fr=null;
+  if(L){const m=(tt-L.t)/60,k=m/10,r=terp(m,[0,10,20,30,40,60,120],[4,6,13,18,25,34,34])/K,x=cx-u[0]*k,y=cy-u[1]*k;let n=0,w=0;
+   for(let j=Math.floor(y-r);j<=y+r;j++)for(let i=Math.floor(x-r);i<=x+r;i++){if(i<0||j<0||i>=RN||j>=RN)continue;n++;if(L.F[j*RN+i]>=.3)w++}
+   if(n){fr=Math.sqrt(w/n);out.push({t:tt,fr,lead:(tt-now)/60,p:sig(slot(m,1)+slot(m,2)*fr+slot(m,3)*z)});continue}}
+  out.push({t:tt,fr,lead:(tt-now)/60,p:sig(M.mo[0]+M.mo[1]*z)})}
  return out.filter((a,i,l)=>!i||a.t>l[i-1].t)}
+const hourP=(N,z,a,b)=>{const s=N.filter(n=>n.fr!=null&&n.t>=a&&n.t<b).map(n=>n.fr);return s.length&&z!=null?sig(M.w60[0]+M.w60[1]*s.reduce((x,y)=>x+y)/s.length+M.w60[2]*Math.max(...s)+M.w60[3]*z):null};
 
 /* charts */
-const NS=(w,h,s)=>`<svg viewBox="0 0 ${w} ${h}">${s}</svg>`;
 const plots={};
 function plot(id,o){plots[id]=o;draw(id)}
 function draw(id){const o=plots[id],e=$(id);if(!o)return;const w=e.clientWidth||340,h=e.clientHeight||+e.getAttribute('height');e.setAttribute('viewBox',`0 0 ${w} ${h}`);const X=v=>42+(v-o.x[0])/(o.x[1]-o.x[0])*(w-56),Y=p=>h-28-p*(h-46);
- let s='';for(const p of[0,.25,.5,.75,1])s+=`<line x1="42" x2="${w-14}" y1="${Y(p)}" y2="${Y(p)}" stroke="#000" stroke-opacity="${p?.06:.18}"/><text x="36" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#5B6472">${p*100}%</text>`;
+ let s='';for(const p of[0,.25,.5,.75,1])s+=`<line x1="42" x2="${w-14}" y1="${Y(p)}" y2="${Y(p)}" stroke="#000" stroke-opacity="${p?.06:.18}"/><text x="36" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#5B6472">${p*100}${o.raw?'':'%'}</text>`;
  s+=o.draw(X,Y,w,h);let lx=-99;for(const[v,l]of o.ticks){const x=X(v);if(x-lx<l.length*7+10||x>w-10)continue;s+=`<text x="${Math.min(x,w-l.length*3.6-2)}" y="${h-8}" text-anchor="middle" font-size="12" fill="#5B6472">${l}</text>`;lx=x}
  e.innerHTML=s+'<g class="hv"></g>';
- if(o.pick){const mv=v=>{const q=e.getBoundingClientRect(),t=o.x[0]+clamp((v-q.left-42)/(q.width-56),0,1)*(o.x[1]-o.x[0]),r=o.pick(t);if(!r)return;e.querySelector('.hv').innerHTML=`<line x1="${X(r.x)}" x2="${X(r.x)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#111827" stroke-opacity=".35"/><circle cx="${X(r.x)}" cy="${Y(r.y)}" r="6" fill="#111827" stroke="#fff" stroke-width="2"/>`;$(o.out).innerHTML=r.html};e.onpointermove=e.onpointerdown=v=>mv(v.clientX);const r=o.pick(o.start??o.x[0]);if(r){$(o.out).innerHTML=r.html;e.querySelector('.hv').innerHTML=`<circle cx="${X(r.x)}" cy="${Y(r.y)}" r="6" fill="#111827" stroke="#fff" stroke-width="2"/>`}}}
+ if(o.pick){const mark=r=>`<line x1="${X(r.x)}" x2="${X(r.x)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#111827" stroke-opacity=".3"/><circle cx="${X(r.x)}" cy="${Y(r.y)}" r="6" fill="#111827" stroke="#fff" stroke-width="2"/>`,mv=v=>{const q=e.getBoundingClientRect(),t=o.x[0]+clamp((v-q.left-42)/(q.width-56),0,1)*(o.x[1]-o.x[0]),r=o.pick(t);if(!r)return;e.querySelector('.hv').innerHTML=mark(r);$(o.out).innerHTML=r.html};e.onpointermove=e.onpointerdown=v=>mv(v.clientX);const r=o.pick(o.start??o.x[0]);if(r){$(o.out).innerHTML=r.html;e.querySelector('.hv').innerHTML=mark(r)}}}
 const path=(pts,X,Y)=>{if(!pts.length)return'';let d=`M${X(pts[0][0])} ${Y(pts[0][1])}`;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],m=(X(a)+X(c))/2;d+=`C${m} ${Y(b)} ${m} ${Y(e)} ${X(c)} ${Y(e)}`}return d};
 const area=(pts,X,Y)=>pts.length?path(pts,X,Y)+`L${X(pts.at(-1)[0])} ${Y(0)}L${X(pts[0][0])} ${Y(0)}Z`:'';
 const near=(l,t,f)=>l.reduce((a,b)=>Math.abs(f(b)-t)<Math.abs(f(a)-t)?b:a);
@@ -189,12 +213,21 @@ const ro=new ResizeObserver(()=>{for(const k in plots)draw(k);size()});
 
 function charts(){const{H,N}=D,h48=H.filter(h=>h.t<now+48*3600&&h.p[0]!=null);
  if(N?.length)plot('c1',{x:[N[0].t,N.at(-1).t],ticks:N.filter(n=>n.t%1800===0).map(n=>[n.t,hm(n.t)]),out:'r1',draw:(X,Y)=>`<path d="${area(N.map(n=>[n.t,n.p]),X,Y)}" fill="#7B9BB5" fill-opacity=".28"/><path d="${path(N.map(n=>[n.t,n.p]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="3"/>`,
-  pick:t=>{const n=near(N,t,n=>n.t);return{x:n.t,y:n.p,html:`<b>${hm(n.t)}: ${pc(n.p)}</b> chance that rain is falling. ${n.radar>.9?'Mostly from radar tracking.':n.radar>.05?`${Math.round(n.radar*100)}% radar, the rest from the models.`:'From the models.'}`}}});
- else{plots.c1=null;$('c1').innerHTML='';$('r1').textContent='Radar is unavailable just now, so use the 48-hour curve.'}
+  pick:t=>{const n=near(N,t,n=>n.t);return{x:n.t,y:n.p,html:`<b>${hm(n.t)}: ${pc(n.p)}</b> chance that rain or drizzle is falling. ${n.fr==null?'From the models, because radar is unavailable.':n.lead<=40?'From radar and the models together.':'Mostly from the models. Radar adds little this far ahead.'}`}}});
  if(h48.length)plot('c2',{x:[h48[0].t,h48.at(-1).t+3600],start:near(h48,now,h=>h.t+1800).t+1800,out:'r2',ticks:h48.filter(h=>+hm(h.t).slice(0,2)%6===0).map(h=>[h.t,hm(h.t)==='00:00'?dn(h.t):hm(h.t)]),
-  draw:(X,Y)=>{const c=['#c3d3e0','#7B9BB5','#2F6486','#1C1C2C'];let s='';h48.forEach(h=>{if(hm(h.t)==='00:00')s+=`<line x1="${X(h.t)}" x2="${X(h.t)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#000" stroke-opacity=".12"/>`});c.forEach((f,q)=>s+=`<path d="${area(h48.map(h=>[h.t+1800,h.p[q]]),X,Y)}" fill="${f}"/>`);s+=`<path d="${path(h48.map(h=>[h.t+1800,h.p[0]]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="2.5"/>`;const m=h48.filter(h=>h.met!=null);return s+`<path d="${path(m.map(h=>[h.t+1800,h.met]),X,Y)}" fill="none" stroke="#E84B3C" stroke-width="2" stroke-dasharray="5 5"/>`},
-  pick:t=>{const h=near(h48,t,h=>h.t+1800),e=Object.values(h.each);return{x:h.t+1800,y:h.p[0],html:`<b>${dn(h.t)} ${hm(h.t)} to ${hm(h.t+3600)}: ${pc(h.p[0])}</b> chance of any rain, ${pc(h.p[2])} of 1 mm or more. Single models range from ${pc(Math.min(...e))} to ${pc(Math.max(...e))}.${h.met!=null?` Met Éireann says ${pc(h.met)}.`:''}`}}});
- days()}
+  draw:(X,Y)=>{const c=['#c3d3e0','#7B9BB5','#2F6486','#1C1C2C'];let s='';h48.forEach(h=>{if(hm(h.t)==='00:00')s+=`<line x1="${X(h.t)}" x2="${X(h.t)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#000" stroke-opacity=".12"/>`});c.forEach((f,q)=>s+=`<path d="${area(h48.map(h=>[h.t+1800,h.p[q]??0]),X,Y)}" fill="${f}"/>`);s+=`<path d="${path(h48.map(h=>[h.t+1800,h.p[0]]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="2.5"/>`;const m=h48.filter(h=>h.met!=null);return s+`<path d="${path(m.map(h=>[h.t+1800,h.met]),X,Y)}" fill="none" stroke="#E84B3C" stroke-width="2" stroke-dasharray="5 5"/>`},
+  pick:t=>{const h=near(h48,t,h=>h.t+1800),e=Object.values(h.each);return{x:h.t+1800,y:h.p[0],html:`<b>${dn(h.t)} ${hm(h.t)} to ${hm(h.t+3600)}: ${pc(h.p[0])}</b> chance of rain or drizzle, ${pc(h.p[2])} of 1 mm or more.${e.length>1?` Taken alone, the models range from ${pc(Math.min(...e))} to ${pc(Math.max(...e))}.`:''}${h.met!=null?` Met Éireann says ${pc(h.met)}.`:''}`}}});
+ spell();days()}
+const wl=t=>`${dk(t)===dk(now)?'':dn(t)+' '}${hm(t)}`;
+function spell(){const S=D.S,R=D.rows;if(!S){plots.c6=null;$('c6').innerHTML='';$('r6').textContent='The models did not load, so dry-spell odds are unavailable.';return}
+ const pts=[[now,1]];for(let k=1;k<=Math.min(S.K,30);k++)pts.push([R[k-1].t+3600,dryP(S,0,k)]);
+ plot('c6',{x:[now,pts.at(-1)[0]],start:now+3*3600,out:'r6',ticks:pts.slice(1).filter(p=>+hm(p[0]).slice(0,2)%6===0).map(p=>[p[0],hm(p[0])==='00:00'?dn(p[0]):hm(p[0])]),
+  draw:(X,Y)=>`<path d="${area(pts,X,Y)}" fill="#7B9BB5" fill-opacity=".25"/><path d="${path(pts,X,Y)}" fill="none" stroke="#1C1C2C" stroke-width="3"/>`,
+  pick:t=>{const p=near(pts.slice(1),t,p=>p[0]);return{x:p[0],y:p[1],html:`<b>${pc(p[1])}</b> chance of no rain from now until ${wl(p[0])}.`}}});
+ const a=$('wa'),b=$('wb'),av=a.value,bv=b.value;a.innerHTML=R.map((r,i)=>`<option value="${i}">${i?wl(r.t):'Now'}</option>`).join('');b.innerHTML=R.map((r,i)=>`<option value="${i+1}">${wl(r.t+3600)}</option>`).join('');
+ a.value=av&&+av<R.length?av:'0';b.value=bv&&+bv<=R.length?bv:String(Math.min(R.length,D.j3));win()}
+function win(){const a=+$('wa').value,b=+$('wb').value,p=dryP(D?.S,a,b);$('wr').innerHTML=p==null?'<span class="sub">Pick an end time after the start.</span>':`<b>${pc(p)}</b><span>chance of staying dry, so ${pc(1-p)} of rain at some point.</span>`}
+$('wa').onchange=$('wb').onchange=win;
 let di=0;const lab=(d,i)=>dk(d.t)===dk(now)?'Rest of today':i===1?'Tomorrow':dn(d.t)+' '+new Date(d.t*1e3).getDate();
 const mm=v=>v<.05?'0':v<10?v.toFixed(1):Math.round(v);
 function days(){const L=D.days;di=Math.min(di,Math.max(0,L.length-1));$('days').innerHTML=L.map((d,i)=>`<button data-i="${i}" aria-pressed="${i===di}"><span>${i||dk(d.t)!==dk(now)?lab(d,i):'Today'}</span><span class="b"><i style="width:${d.p(1)*100}%"></i></span><b>${pc(d.p(1))}</b><span>${mm(d.lo)} to ${mm(d.hi)} mm</span></button>`).join('')||'<p class="read">The long-range runs did not load. Reload to try again.</p>';
@@ -203,87 +236,85 @@ function days(){const L=D.days;di=Math.min(di,Math.max(0,L.length-1));$('days').
   draw:(X,Y)=>{let s='';for(const m in d.sys)s+=`<path d="${path(xs.map(x=>[x,d.sys[m].filter(v=>v>=x-1e-9).length/d.sys[m].length]),X,Y)}" fill="none" stroke="#7B9BB5" stroke-opacity=".75" stroke-width="1.3"/>`;const p=xs.map(x=>[x,d.p(x)]);return`<path d="${area(p,X,Y)}" fill="#7B9BB5" fill-opacity=".2"/>`+s+`<path d="${path(p,X,Y)}" fill="none" stroke="#1C1C2C" stroke-width="3"/>`},
   pick:x=>{const v=Math.max(.1,Math.round(x*2)/2),q=Object.entries(d.sys).map(([m,a])=>[NAME[m],a.filter(k=>k>=v-1e-9).length/a.length]).sort((a,b)=>b[1]-a[1]);return{x:v,y:d.p(v),html:`<b>${pc(d.p(v))}</b> chance of ${v} mm or more. ${q.length>1?`Highest: ${q[0][0]}, ${pc(q[0][1])}. Lowest: ${q.at(-1)[0]}, ${pc(q.at(-1)[1])}.`:''}`}}})}
 $('days').onclick=e=>{const b=e.target.closest('button');if(b){di=+b.dataset.i;days()}};
-function score(){const s=Object.entries(CAL.gskill).sort((a,b)=>b[1]-a[1]);$('sk').innerHTML='<div class="h"><span></span><span>Rain gauges</span><b></b><b>Radar</b></div>'+s.map(([k,v])=>`<div><span>${NAME[k]}</span><i style="width:${v*100/.4}%;${k==='blend'?'background:#1C1C2C':''}"></i><b>${Math.round(v*100)}</b><b>${Math.round(CAL.skill[k]*100)}</b></div>`).join('');$('ct').innerHTML=CAL.catch.map(([l,v])=>`<div><span>${l}</span><i style="width:${v*100}%;background:#2F6486"></i><b>${Math.round(v*100)}%</b><b></b></div>`).join('');
- const n=Object.entries(CAL.nc).map(([k,v])=>[+k,v[0]]),bl=CAL.skill.blend;
- plot('c4',{x:[0,125],ticks:[10,30,60,90,120].map(v=>[v,v+' min']),draw:(X,Y)=>`<line x1="${X(0)}" x2="${X(125)}" y1="${Y(bl)}" y2="${Y(bl)}" stroke="#1C1C2C" stroke-dasharray="5 5"/><path d="${path(n,X,Y)}" fill="none" stroke="#2F6486" stroke-width="3"/>`+n.map(([a,b])=>`<circle cx="${X(a)}" cy="${Y(b)}" r="5" fill="#2F6486"/><text x="${X(a)}" y="${Y(b)+(a>60?22:-12)}" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">${a===20||a===40?'':Math.round(b*100)}</text>`).join('')});
- plot('c5',{x:[0,1],ticks:[0,.25,.5,.75,1].map(v=>[v,v*100+'%']),draw:(X,Y,w)=>`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9CA3AF" stroke-dasharray="4 5"/><path d="M${CAL.rel.map(r=>X(r[0])+' '+Y(r[1])).join('L')}" fill="none" stroke="#2F6486" stroke-width="2"/>`+CAL.rel.map(r=>`<circle cx="${X(r[0])}" cy="${Y(r[1])}" r="5" fill="#2F6486"/>`).join('')})}
+function score(){const s=Object.entries(M.skill).sort((a,b)=>b[1]-a[1]);$('sk').innerHTML=s.map(([k,v])=>`<div><span>${NAME[k]}</span><i style="width:${v*100/.5}%;${k==='blend'?'background:#1C1C2C':k==='old'?'background:#D1D5DB':''}"></i><b>${Math.round(v*100)}</b></div>`).join('');
+ $('wk').innerHTML='<div class="h"><span></span><span>This page</span><b></b><b>Shortcut</b></div>'+M.win.map(([k,a,b])=>`<div><span>Dry for ${k} hours</span><i style="width:${a*100/.55}%;background:#1C1C2C"></i><b>${Math.round(a*100)}</b><b>${Math.round(b*100)}</b></div>`).join('');
+ $('ct').innerHTML=M.catch.map(([l,v])=>`<div><span>${l}</span><i style="width:${v*100}%;background:#2F6486"></i><b>${Math.round(v*100)}%</b></div>`).join('');
+ plot('c4',{x:[0,112],raw:1,ticks:[0,20,40,60,90,110].map(v=>[v,v+' min']),draw:(X,Y)=>[[1,'#E84B3C',2],[2,'#7B9BB5',2],[3,'#1C1C2C',3]].map(([j,c,w])=>`<path d="${path(M.sk.map(r=>[r[0],r[j]]),X,Y)}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')+[[1,'#E84B3C',16],[3,'#1C1C2C',-10]].map(([j,c,dy])=>`<text x="${X(0)+4}" y="${Y(M.sk[0][j])+dy}" font-size="12" font-weight="700" fill="${c}">${Math.round(M.sk[0][j]*100)}</text>`).join('')});
+ plot('c5',{x:[0,1],ticks:[0,.25,.5,.75,1].map(v=>[v,v*100+'%']),draw:(X,Y)=>`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9CA3AF" stroke-dasharray="4 5"/><path d="M${M.rel.map(r=>X(r[0])+' '+Y(r[1])).join('L')}" fill="none" stroke="#2F6486" stroke-width="2"/>`+M.rel.map(r=>`<circle cx="${X(r[0])}" cy="${Y(r[1])}" r="5" fill="#2F6486"/>`).join('')})}
 
-/* illustrated layer */
-const T=[['Dublin',53.35,-6.26,1],['Belfast',54.6,-5.93,1],['Cork',51.9,-8.47,1],['Galway',53.27,-9.05,1],['Limerick',52.66,-8.63,1],['Derry',55,-7.32,1],['Waterford',52.26,-7.11,1],['Sligo',54.27,-8.47,0],['Athlone',53.42,-7.94,0],['Kilkenny',52.65,-7.25,0],['Tralee',52.27,-9.7,0],['Wexford',52.34,-6.46,0],['Dundalk',54,-6.4,0],['Westport',53.8,-9.52,0],['Letterkenny',54.95,-7.73,0]];
-function art(){const u=(la,lo,s,b)=>{const[x,y]=P(la,lo);return`<g transform="translate(${x} ${y}) scale(${s})">${b}</g>`};
- const house=(x,h,c)=>`<path d="M${x} 0v-${h}l8-8 8 8v${h}z" fill="#fffaf0" stroke="#33464d" stroke-width="1.6"/><path d="M${x-2} -${h}l10-10 10 10z" fill="${c}" stroke="#33464d" stroke-width="1.6"/><rect x="${x+5.5}" y="-7" width="5" height="7" fill="#33464d"/>`;
- const city=house(-26,13,'#d9654f')+house(10,15,'#5f8aa8')+`<path d="M-7 0v-26h14v26z" fill="#f3e3c3" stroke="#33464d" stroke-width="1.6"/><path d="M-9 -26l9-17 9 17z" fill="#46606b" stroke="#33464d" stroke-width="1.6"/><circle cy="-18" r="3" fill="#33464d"/>`;
- const tower='<path d="M-5 0l1.5-40h7l1.5 40z" fill="#e8e0d0" stroke="#33464d" stroke-width="1.6"/><path d="M-5 -40l5-12 5 12z" fill="#a9a08f" stroke="#33464d" stroke-width="1.6"/><path d="M-1.5 -30h3v5h-3zM-1.5 -17h3v5h-3z" fill="#33464d"/>';
- const light='<path d="M-13 3q13-8 26 0z" fill="#7b7468"/><path d="M-7 0l3-36h8l3 36z" fill="#fff" stroke="#33464d" stroke-width="1.6"/><path d="M-6 -12h12l-.8-9h-10.4zM-4.6 -29h9.2l-.6-7h-8z" fill="#e84b3c"/><path d="M-5 -36h10v-8h-10z" fill="#ffe08a" stroke="#33464d" stroke-width="1.6"/><path d="M-7 -44l7-7 7 7z" fill="#33464d"/>';
- const boat='<path d="M-24 0h48l-8 13h-32z" fill="#8d4f36" stroke="#33464d" stroke-width="1.8"/><path d="M0 -3v-46" stroke="#33464d" stroke-width="2.4"/><path d="M3 -47q26 16 22 42H3z" fill="#b5442f" stroke="#33464d" stroke-width="1.6"/><path d="M-3 -42q-20 16-18 37h18z" fill="#cd6a4c" stroke="#33464d" stroke-width="1.6"/><path d="M-36 17q9-6 18 0t18 0 18 0 18 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
- const whale='<path d="M-44 6q6-30 42-28 32 2 42 20 8-3 9-14 10 10 5 22-6 11-22 10-30 8-60 2-14-3-16-12z" fill="#2c5570" stroke="#1f3d52" stroke-width="1.6"/><path d="M-43 8q22 12 56 9-8 6-32 4-18-2-24-13z" fill="#cfe3e6"/><circle cx="-29" cy="-1" r="2.4" fill="#fff"/><path d="M-10 -24q-2-14-12-15M-10 -24q1-15 11-17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
- const sheep='<path d="M-7 0v7M7 0v7" stroke="#33464d" stroke-width="2.4"/><path d="M-13 -5a6 6 0 0 1 4-9 7 7 0 0 1 12-2 6 6 0 0 1 9 6 6 6 0 0 1-3 10h-16a6 6 0 0 1-6-5z" fill="#fff" stroke="#33464d" stroke-width="1.4"/><ellipse cx="14" cy="-9" rx="5" ry="4" fill="#33464d"/>';
- const tree='<path d="M0 0v-8" stroke="#6b4a32" stroke-width="3"/><path d="M-9 -7q-4-12 6-14 3-9 9 0 9 3 4 14z" fill="#4f8a55" stroke="#33593c" stroke-width="1.3"/>';
- const horse='<path d="M-14 0l2-12q-1-7 6-8h13l7-9 6 3 3 6-3 2-5-2-3 7 2 13h-3l-4-11h-9l-6 11z" fill="#8a5a3b" stroke="#33464d" stroke-width="1.4"/>';
- let s=u(54.45,-10.35,1.35,whale)+u(51.55,-6.75,1.3,boat)+u(53.55,-5.35,1,boat)+u(51.39,-9.6,1.05,light)+u(55.27,-6.35,.9,light)+u(52.12,-6.93,.9,light)+u(53.01,-6.33,1,tower)+u(52.52,-7.89,.95,tower)+u(53.32,-7.99+.35,.9,tower);
- for(const[a,b]of[[53.62,-9.35],[52.98,-9.15],[54.75,-8.05],[52.05,-9.95],[54.1,-9.1],[53.75,-7.2]])s+=u(a,b,1,sheep);
- for(const[a,b]of[[53.08,-7.6],[53.02,-7.68],[52.45,-8.35],[54.4,-7.3],[54.35,-7.42],[53.55,-8.45],[52.75,-6.75],[53.95,-7.75],[52.4,-7.55]])s+=u(a,b,.95,tree);
- s+=u(53.13,-6.98,1,horse);
- for(const[n,a,b,c]of T){const[x,y]=P(a,b),r=b>-6.6||n==='Kilkenny';s+=c?u(a,b,1.05,city):`<circle cx="${x}" cy="${y}" r="6" fill="#fffaf0" stroke="#33464d" stroke-width="2.4"/>`;s+=`<text x="${x}" y="${y+(c?28:30)}" text-anchor="middle" style="font:700 ${c?31:26}px Alegreya,serif" fill="#1f2f33" stroke="#fffaf0" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${n}</text>`}
- const sea=(t,a,b,r)=>{const[x,y]=P(a,b);return`<text transform="translate(${x} ${y}) rotate(${r})" text-anchor="middle" style="font:italic 500 38px Alegreya,serif" fill="#fff" fill-opacity=".85">${t}</text>`};
- s+=sea('Atlantic Ocean',52.95,-10.45,-72)+sea('Irish Sea',53.9,-5.4,78)+sea('Celtic Sea',51.42,-7.6,-4);
- const[cx,cy]=P(51.62,-5.55);s+=`<g transform="translate(${cx} ${cy-20})"><circle r="52" fill="#fffaf0" fill-opacity=".16" stroke="#fff" stroke-width="2"/><path d="M0 -62l10 52 -10 10 -10-10z" fill="#e84b3c"/><path d="M0 62l10-52-10-10-10 10z" fill="#fffaf0"/><path d="M-62 0l52-10 10 10-10 10zM62 0l-52-10-10 10 10 10z" fill="#fffaf0" fill-opacity=".8"/><text y="-68" text-anchor="middle" style="font:700 28px Alegreya,serif" fill="#fff">N</text></g>`;
- const[px,py]=P(here.la,here.lo);s+=`<g transform="translate(${px} ${py})"><circle r="17" fill="#e84b3c" fill-opacity=".3"/><path d="M0 0c-8-18-22-27-22-43a22 22 0 0 1 44 0c0 16-14 25-22 43z" fill="#e84b3c" stroke="#fff" stroke-width="4"/><circle cy="-43" r="8" fill="#fff"/></g>`;
- $('art').innerHTML=s}
+/* map lettering, drawn in screen pixels so it stays legible at any width */
+const T=[['Dublin',53.35,-6.26,1,1],['Belfast',54.6,-5.93,1,1],['Cork',51.9,-8.47,1,0],['Galway',53.27,-9.05,1,-1],['Limerick',52.66,-8.63,1,-1],['Derry',55,-7.32,1,0],['Waterford',52.26,-7.11,1,0],['Sligo',54.27,-8.47,0,-1],['Athlone',53.42,-7.94,0,0],['Kilkenny',52.65,-7.25,0,0],['Tralee',52.27,-9.7,0,-1],['Wexford',52.34,-6.46,0,1],['Dundalk',54,-6.4,0,1],['Westport',53.8,-9.52,0,-1],['Letterkenny',54.95,-7.73,0,-1],['Ennis',52.84,-8.98,0,-1],['Mullingar',53.53,-7.34,0,0],['Enniskillen',54.34,-7.64,0,0]];
+function art(){const w=$('map').clientWidth||600,s=w/MW,h=w*MH/MW,big=w>470,XY=(la,lo)=>{const[x,y]=P(la,lo);return[x*s,y*s]};$('art').setAttribute('viewBox',`0 0 ${w} ${h}`);let o='';
+ for(let lo=-11;lo<=-6;lo++)o+=`<text class="gr" x="${XY(53,lo)[0]+3}" y="${h-5}">${-lo}°W</text>`;for(let la=52;la<=55;la++)o+=`<text class="gr" x="4" y="${XY(la,-8)[1]-3}">${la}°N</text>`;
+ for(const[t,a,b,r]of[['Atlantic Ocean',52.9,-10.62,-74],['Irish Sea',53.75,-5.38,76],['Celtic Sea',51.4,-7.3,-3]]){const[x,y]=XY(a,b);o+=`<text class="sea" transform="translate(${x} ${y}) rotate(${r})" text-anchor="middle" style="font-size:${big?15:12}px">${t}</text>`}
+ const[px,py]=XY(here.la,here.lo);
+ for(const[n,a,b,c,side]of T){if(!c&&!big)continue;const[x,y]=XY(a,b);if(Math.hypot(x-px,y-py)<34)continue;o+=`<circle cx="${x}" cy="${y}" r="${c?3:2.3}" fill="#1d2730" stroke="#fff" stroke-width="1.3"/><text class="tw${c?' cw':''}" x="${x+(side>0?6:side<0?-6:0)}" y="${y+(side?4:-7)}" text-anchor="${side>0?'start':side<0?'end':'middle'}">${n}</text>`}
+ const km50=50/(111.32*Math.cos(53.4*Math.PI/180))*MW/(G.E-G.W)*s,bx=w-km50-14,by=h-22;o+=`<path d="M${bx} ${by-4}v4h${km50}v-4" fill="none" stroke="#33505e" stroke-width="1.2"/><text class="gr" x="${bx+km50/2}" y="${by-7}" text-anchor="middle">50 km</text>`;
+ o+=`<circle cx="${px}" cy="${py}" r="9" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="${px}" cy="${py}" r="9" fill="none" stroke="#E84B3C" stroke-width="2.5"/><circle cx="${px}" cy="${py}" r="2.2" fill="#E84B3C"/><text class="tw cw" x="${px}" y="${py-15}" text-anchor="middle">${esc(here.n.split(',')[0])}</text>`;
+ $('art').innerHTML=o}
 
-/* weather layer */
-let FR=[],fi=0,playing=false,drops=[],last=0,acc=0;const cv=$('rain'),cx=cv.getContext('2d');
+/* weather layer: printed over the relief with multiply blending, like ink */
+let FR=[],fi=0,playing=false,pt=0;const cv=$('rain'),cx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function size(){const w=$('map').clientWidth;if(!w)return;const r=Math.min(2,devicePixelRatio||1);cv.width=w*r;cv.height=w*r*MH/MW}
-const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1.001),y=clamp((55.5-la)/.525,0,NY-1.001),i=x|0,j=y|0,f=x-i,h=y-j,s=t=>t*t*(3-2*t),a=s(f),b=s(h),q=(i,j)=>A[j*NX+i]??0;return(q(i,j)*(1-a)+q(i+1,j)*a)*(1-b)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*b};
-const PC=[[0,[150,190,220,0]],[.1,[150,195,228,25]],[.3,[104,168,218,120]],[.55,[52,122,190,175]],[.8,[34,72,150,205]],[1,[70,42,128,222]]];
-const pcol=p=>{for(let i=1;i<PC.length;i++)if(p<=PC[i][0]){const[a,b]=[PC[i-1],PC[i]],f=(p-a[0])/(b[0]-a[0]);return a[1].map((v,k)=>v+(b[1][k]-v)*f)}return PC.at(-1)[1]};
-function gridFrame(k){const f=FR[k];if(f.c)return f.c;const w=104,h=Math.round(w*MH/MW),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),d=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const[la,lo]=inv((i+.5)/w*MW,(j+.5)/h*MH),q=pcol(gs(f.p,la,lo)),n=(j*w+i)*4;d.data[n]=q[0];d.data[n+1]=q[1];d.data[n+2]=q[2];d.data[n+3]=q[3]}x.putImageData(d,0,0);return f.c=c}
-function wet(la,lo){const f=FR[fi];if(!f)return 0;if(f.k==='grid')return Math.max(0,gs(f.p,la,lo)-.12)*.9;const[x,y]=rp(la,lo),n=f.n||0,i=Math.round(x-(D.u?.[0]||0)*n),j=Math.round(y-(D.u?.[1]||0)*n);return i>=0&&j>=0&&i<RN&&j<RN&&f.r.F[j*RN+i]>=.3?.55+Math.min(.45,f.r.F[j*RN+i]/10):0}
-function paint(dt){const W=cv.width,H=cv.height,f=FR[fi];cx.clearRect(0,0,W,H);if(!f)return;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
- if(f.k==='grid')cx.drawImage(gridFrame(fi),0,0,W,H);else{const x0=(mx0-RX)/RS*RN,y0=(my0-RY)/RS*RN,sw=(mx1-mx0)/RS*RN,sh=(my1-my0)/RS*RN,n=f.n||0,s=W/sw;cx.globalAlpha=1-n*.05;cx.drawImage(f.r.c,(-x0+D.u[0]*n)*s,(-y0+D.u[1]*n)*s,RN*s,RN*s);cx.globalAlpha=1}
- if(still)return;const sc=W/600;cx.lineCap='round';cx.lineWidth=1.5*sc;cx.strokeStyle='rgba(255,255,255,.8)';cx.beginPath();
- for(const d of drops){d.l-=dt*2.2;if(d.l<=0){d.x=Math.random();d.y=Math.random();d.l=.4+Math.random()*.6;const[la,lo]=inv(d.x*MW,d.y*MH);d.on=Math.random()<wet(la,lo)}if(!d.on)continue;const y=(d.y-d.l*.035)*H,x=(d.x-d.l*.008)*W;cx.moveTo(x,y);cx.lineTo(x+2.2*sc,y+10*sc)}cx.stroke()}
-function setF(i){fi=clamp(i,0,FR.length-1);const f=FR[fi];$('t').value=fi;if(!f){$('tag').textContent='Rain layer unavailable';return}let p;
- if(f.k==='grid'){p=D.H.find(h=>h.t===f.t)?.p[0]??gs(f.p,here.la,here.lo);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)} to ${hm(f.t+3600)}<small>Forecast. ${esc(here.n.split(',')[0])}: ${pc(p)}</small>`}
- else if(f.n){const q=D.N.length&&near(D.N,f.t,n=>n.t);$('tag').innerHTML=`${hm(f.t)}<small>Radar carried forward. ${esc(here.n.split(',')[0])}: ${q?pc(q.p):'–'}</small>`}
- else $('tag').innerHTML=`${hm(f.t)}<small>Radar${fi===D.r0?', latest scan':''}</small>`;
- const gr=(a)=>`linear-gradient(90deg,${a})`;$('leg').innerHTML=f.k==='grid'?`Chance of rain: 10%<i style="background:${gr('#d5e6f2,#68a8da,#347abe,#224896,#462a80')}"></i>100%`:`Rain rate: light<i style="background:${gr('#b0d6f0,#408ecc,#183e88,#6e3ca0,#c43680,#e84b3c')}"></i>very heavy`;if(still)paint(0)}
-function loop(t){const dt=Math.min(.1,(t-last)/1e3);last=t;if(playing){acc+=dt;if(acc>(FR[fi]?.k==='grid'?.55:.38)){acc=0;setF(fi+1>=FR.length?0:fi+1)}}if(!document.hidden)paint(dt);if(!still)requestAnimationFrame(loop)}
+function size(){const w=$('map').clientWidth;if(!w)return;const r=Math.min(2,devicePixelRatio||1),W=Math.round(w*r);if(cv.width!==W){cv.width=W;cv.height=Math.round(w*r*MH/MW)}art();paint()}
+const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1),y=clamp((55.5-la)/.525,0,NY-1),i=Math.min(x|0,NX-2),j=Math.min(y|0,NY-2),f=x-i,h=y-j,q=(i,j)=>A[clamp(j,0,NY-1)*NX+clamp(i,0,NX-1)]??0,row=k=>cr(q(i-1,k),q(i,k),q(i+1,k),q(i+2,k),f);return clamp(cr(row(j-1),row(j),row(j+1),row(j+2),h),0,1)};
+const PC=[[.1,[214,224,236,0]],[.2,[188,206,228,120]],[.4,[142,174,214,178]],[.6,[96,136,194,206]],[.8,[62,96,164,224]],[1,[46,60,130,236]]];
+const pcol=p=>{if(p<=PC[0][0])return PC[0][1];for(let i=1;i<PC.length;i++)if(p<=PC[i][0]){const a=PC[i-1],b=PC[i],f=(p-a[0])/(b[0]-a[0]);return a[1].map((v,k)=>v+(b[1][k]-v)*f)}return PC.at(-1)[1]};
+const GW=120,GH=Math.round(GW*MH/MW);
+function gridFrame(f){if(f.c)return f;const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d'),d=x.createImageData(GW,GH),F=f.g=new Float32Array(GW*GH);
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const[la,lo]=inv((i+.5)/GW*MW,(j+.5)/GH*MH),p=F[j*GW+i]=gs(f.p,la,lo),q=pcol(p),n=(j*GW+i)*4;d.data[n]=q[0];d.data[n+1]=q[1];d.data[n+2]=q[2];d.data[n+3]=q[3]}
+ x.putImageData(d,0,0);f.c=c;return f}
+function iso(F,L,sx,sy){cx.beginPath();const t=(a,b)=>(L-a)/(b-a);
+ for(let j=0;j<GH-1;j++)for(let i=0;i<GW-1;i++){const a=F[j*GW+i],b=F[j*GW+i+1],d=F[(j+1)*GW+i+1],e=F[(j+1)*GW+i],k=(a>=L)|(b>=L)<<1|(d>=L)<<2|(e>=L)<<3;if(!k||k===15)continue;
+  const Tp=[i+t(a,b),j],Rt=[i+1,j+t(b,d)],Bt=[i+t(e,d),j+1],Lf=[i,j+t(a,e)],s=(p,q)=>{cx.moveTo((p[0]+.5)*sx,(p[1]+.5)*sy);cx.lineTo((q[0]+.5)*sx,(q[1]+.5)*sy)};
+  switch(k){case 1:case 14:s(Lf,Tp);break;case 2:case 13:s(Tp,Rt);break;case 3:case 12:s(Lf,Rt);break;case 4:case 11:s(Rt,Bt);break;case 6:case 9:s(Tp,Bt);break;case 7:case 8:s(Lf,Bt);break;case 5:s(Lf,Tp);s(Rt,Bt);break;case 10:s(Tp,Rt);s(Lf,Bt)}}
+ cx.stroke()}
+function paint(){const W=cv.width,H=cv.height,f=FR[fi];cx.clearRect(0,0,W,H);if(!f)return;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+ if(f.k==='grid'){gridFrame(f);cx.drawImage(f.c,0,0,W,H);cx.lineJoin=cx.lineCap='round';[[.3,.9,.4],[.5,1.3,.6],[.7,1.7,.8]].forEach(([L,lw,al])=>{cx.strokeStyle=`rgba(38,52,112,${al})`;cx.lineWidth=lw*W/600;iso(f.g,L,W/GW,H/GH)})}
+ else{const x0=(mx0-RX)/RS*RN,y0=(my0-RY)/RS*RN,sw=(mx1-mx0)/RS*RN,n=f.n||0,s=W/sw;cx.globalAlpha=1-n*.045;cx.drawImage(f.r.c,(-x0+D.u[0]*n)*s,(-y0+D.u[1]*n)*s,RN*s,RN*s);cx.globalAlpha=1}}
+const CMP=['north','north-east','east','south-east','south','south-west','west','north-west'],mv=()=>{const sp=D.u&&Math.hypot(D.u[0],D.u[1])*kmpx(here.la)*6;return sp>4?`moving ${CMP[Math.round(((Math.atan2(D.u[0],-D.u[1])*180/Math.PI+360)%360)/45)%8]} at about ${Math.round(sp/5)*5} km/h`:''};
+function setF(i){fi=clamp(i,0,FR.length-1);const f=FR[fi];$('t').value=fi;if(!f){$('tag').textContent='Rain layer unavailable';paint();return}const pl=esc(here.n.split(',')[0]);
+ if(f.k==='grid'){const p=D.H.find(h=>h.t===f.t)?.p[0]??gs(f.p,here.la,here.lo);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)} to ${hm(f.t+3600)}<small>Forecast chance of rain. ${pl}: ${pc(p)}</small>`}
+ else if(f.n){const q=D.N.length&&near(D.N,f.t,n=>n.t);$('tag').innerHTML=`${hm(f.t)}<small>Radar carried forward. ${pl}: ${q?pc(q.p):'–'}</small>`}
+ else{const m=mv();$('tag').innerHTML=`${hm(f.t)}<small>Radar${fi===D.r0?', latest scan':''}${m?', rain '+m:''}</small>`}
+ const gr=a=>`linear-gradient(90deg,${a})`;$('leg').innerHTML=f.k==='grid'?`Chance of rain: 20%<i style="background:${gr('#d0dcea,#a4bcda,#7598c8,#4f74ae,#39468c')}"></i>100%. Lines at 30, 50 and 70%.`:`Rain rate: light<i style="background:${gr('#c3d6ea,#77a2d2,#3f6eb4,#3b4092,#6d3486,#a62e6a,#c83e3a')}"></i>very heavy`;paint()}
 const icon=()=>$('play').innerHTML=playing?'<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>':'<svg viewBox="0 0 18 18"><path d="M4 1l13 8-13 8z"/></svg>';
-let pt=0;function toggle(v){playing=v;icon();clearInterval(pt);if(still&&playing)pt=setInterval(()=>setF(fi+1>=FR.length?0:fi+1),600)}
+function toggle(v){playing=v;icon();clearInterval(pt);if(playing)pt=setInterval(()=>{if(!document.hidden)setF(fi+1>=FR.length?0:fi+1)},520)}
 $('play').onclick=()=>toggle(!playing);$('t').oninput=e=>{toggle(false);setF(+e.target.value)};
 
 /* headline */
-function words(){const{H,N}=D,h24=H.filter(h=>h.t+3600>now&&h.t<now+24*3600&&h.p[0]!=null);const n0=N?.[0]?.p,hr=N?.length?N.filter(n=>n.t<=now+3600):[];
- const n1=hr.length?Math.max(...hr.map(n=>n.p)):h24[0]?.p[0],pk=h24.length?h24.reduce((a,b)=>b.p[0]>a.p[0]?b:a):null;$('n1').textContent=pc(n1);if(pk){const a=n1>pk.p[0];$('n2').textContent=pc(a?n1:pk.p[0]);$('n2l').textContent=a?'peak in the next 24 hours, within the hour':`peak in the next 24 hours, ${dn(pk.t)} ${hm(pk.t)}`}
- const tot=h24.reduce((a,h)=>a+(h.mm||0),0);$('n3').textContent=(tot<.1?'0':tot.toFixed(1))+' mm';$('n3l').textContent='average forecast total, next 24 hours';
- let s,w='';const stop=N?.find(n=>n.p<.3),go=N?.find(n=>n.p>=.5),nx=h24.find(h=>h.t>now&&h.p[0]>=.5);
- if(n0>=.5){s=stop?`Rain likely now, easing by ${hm(stop.t)}`:'Rain likely for the next two hours';}
+function words(){const{H,N}=D,h24=H.filter(h=>h.t+3600>now&&h.t<now+24*3600&&h.p[0]!=null),n0=N?.[0]?.p,n1=D.p1??h24[0]?.p[0],pk=h24.length?h24.reduce((a,b)=>b.p[0]>a.p[0]?b:a):null;$('n1').textContent=pc(n1);
+ if(D.S){const e=D.rows[D.j3-1].t+3600;$('n2').textContent=pc(dryP(D.S,0,D.j3));$('n2l').textContent=`chance it stays dry until ${hm(e)}`}else $('n2').textContent='–';
+ if(pk){$('n3').textContent=pc(pk.p[0]);$('n3l').textContent=`highest hourly chance in 24 hours, ${dn(pk.t)} ${hm(pk.t)}`}
+ let s,tA=null;const stop=N?.find(n=>n.p<.3),go=N?.find(n=>n.p>=.5);if(D.S)for(let k=1;k<=Math.min(D.S.K,36);k++)if(dryP(D.S,0,k)<.5){tA=D.rows[k-1].t+3600;break}
+ if(n0>=.5)s=stop?`Rain likely now, easing by ${hm(stop.t)}`:'Rain likely for the next two hours';
  else if(go)s=`Rain likely from ${hm(go.t)}`;
- else if(n1>=.3)s='A shower is possible in the next hour';
- else if(nx)s=`Mostly dry until ${dk(nx.t)===dk(now)?'':dn(nx.t,'long')+' '}${hm(nx.t)}`;
- else if(tot>=.3||(pk&&pk.p[0]>=.3))s='Mostly dry, with light rain or drizzle possible';else s='Likely dry for the next 24 hours';
- $('say').textContent=s;const sp=D.u&&Math.hypot(D.u[0],D.u[1])*kmpx(here.la)*6;
- if(D.R?.length)w=sp>4?`Showers are moving ${['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((Math.atan2(D.u[0],-D.u[1])*180/Math.PI+360)%360)/45)%8]} at about ${Math.round(sp/5)*5} km/h. Latest radar scan ${hm(D.R.at(-1).t)}.`:`Too little rain nearby to track, or it is barely moving. Latest radar scan ${hm(D.R.at(-1).t)}.`;
- $('why').textContent=w;$('place').textContent=here.n}
+ else if(!D.S)s=n1>=.35?'Rain or drizzle is possible in the next hour':'Mostly dry for now';
+ else if(tA==null)s='Probably dry through tomorrow';
+ else if(tA-now<5400)s='Rain or drizzle is possible within the hour';
+ else s=`Dry for now, with rain or drizzle more likely than not by ${wl(tA)}`;
+ $('say').textContent=s;const m=mv();$('why').textContent=D.R?.length?(m?`Radar shows rain ${m}.`:'Too little rain nearby to track, or it is barely moving.')+` Latest radar scan ${hm(D.R.at(-1).t)}.`:'';$('place').textContent=here.n}
 
 /* load */
 let seq=0,RAD=null,GR=null;
 const ok=p=>p.then(v=>v,()=>null);
 async function radar(){const m=await get(RV),l=m.radar.past.slice(-7);const o=(await Promise.all(l.map(f=>ok(field(m.host,f))))).filter(Boolean);if(!o.length)throw 0;return o}
-async function grid(){let c;try{c=JSON.parse(localStorage.getItem('rain-grid2'));if(c&&!SNAP&&c.at>Date.now()-36e5)return c.g}catch(e){}
- const[a,b]=await Promise.all(GRID.map(u=>ok(get(u))));if(!a&&!b)return null;const out=[];const t0=(a||b)[0].hourly.time[0],s=GP.map((_,i)=>({...series(a?.[i],[MEAN[0]]),...series(b?.[i],DET.slice(0,2))}));
- for(let i=1;i<72;i++)out.push({t:t0+i*3600-3600,p:s.map(o=>{let v=0,w=0;for(const m in o){const x=cal(m,'0.1',o[m].a,i);if(x!=null){v+=x*WT(m);w+=WT(m)}}return w?+fix(v/w,'0.1').toFixed(3):0})});
- try{if(!SNAP)localStorage.setItem('rain-grid2',JSON.stringify({at:Date.now(),g:out}))}catch(e){}return out}
-function frames(){FR=[];(RAD||[]).forEach(r=>FR.push({k:'radar',t:r.t,r}));D.r0=FR.length-1;let end=now;if(RAD)for(let n=1;n<=9;n++){end=RAD.at(-1).t+n*600;FR.push({k:'radar',t:end,r:RAD.at(-1),n})}
- (GR||[]).filter(f=>f.t>=end-600&&f.t<now+48*3600).forEach(f=>FR.push({k:'grid',t:f.t,p:f.p}));$('t').max=Math.max(0,FR.length-1);if(FR.length)setF(Math.max(0,D.r0))}
+async function grid(){let c;try{c=JSON.parse(localStorage.getItem('rain-grid3'));if(c&&!SNAP&&c.at>Date.now()-72e5)return c.g}catch(e){}
+ const[a,b]=await Promise.all(GRID.map(u=>ok(get(u))));if(!a&&!b)return null;const out=[],ids=M.ids.slice(0,3),t0=(a||b)[0].hourly.time[0],s=GP.map((_,i)=>({...series(a?.[i],[MEAN[0]]),...series(b?.[i],DET.slice(0,2))}));
+ for(let i=1;i<72;i++){const t=t0+i*3600;out.push({t:t-3600,p:s.map(o=>{const f=feats(o,ids,t);return f?+sig(aged(lin(M.g3,f),(t-now)/3600)).toFixed(3):0})})}
+ try{if(!SNAP)localStorage.setItem('rain-grid3',JSON.stringify({at:Date.now(),g:out}))}catch(e){}return out}
+function frames(){FR=[];(RAD||[]).forEach(r=>FR.push({k:'radar',t:r.t,r}));D.r0=FR.length-1;let end=now;if(RAD)for(let n=1;n<=6;n++){end=RAD.at(-1).t+n*600;FR.push({k:'radar',t:end,r:RAD.at(-1),n})}
+ (GR||[]).filter(f=>f.t>=end-600&&f.t<now+48*3600).forEach(f=>FR.push({k:'grid',t:f.t,p:f.p}));$('t').max=Math.max(0,FR.length-1);if(FR.length)setF(Math.max(0,D.r0));else paint()}
 async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);if(fresh||!RAD){try{RAD=await radar()}catch(e){RAD=null}}
  const[det,mean,mem,met]=await Promise.all([ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),ok(get(U.met,'text'))]);if(id!==seq)return;
- D={s:{...series(mean,MEAN),...series(det,DET)},mem:members(mem),met:parseMet(met),R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.N=RAD?nowcast(RAD,D.u,D.H):[];D.days=daily(D.mem);
- const got=Object.keys(D.s),all=[...MEAN,...DET],miss=all.filter(m=>!got.includes(m)).map(m=>NAME[key(m)]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
+ D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.N=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
+ const R=D.H.filter(h=>h.p[0]!=null&&h.t+3600>now+600).slice(0,48);D.rows=R;D.S=null;D.p1=null;
+ if(R.length>3){const mg=R.map(r=>r.p[0]),e0=R[0].t+3600,rem=(e0-now)/3600,a=hourP(D.N,R[0].z,now,e0);if(a!=null)mg[0]=a;mg[0]=1-Math.pow(1-mg[0],clamp(rem,.15,1));
+  D.p1=hourP(D.N,rem>=.5?R[0].z:R[1].z,now,now+3600)??(rem>=.5?R[0].p[0]:R[1].p[0]);D.S=paths(mg);D.j3=clamp(R.findIndex(r=>r.t+3600>=now+2.5*3600)+1,1,R.length)}
+ const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
  $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
- if(!got.length&&!RAD){$('say').textContent='The weather feeds did not answer';$('why').textContent='Check your connection, then reload the page.';return}
+ if(got.length<3&&!RAD){$('say').textContent='The weather feeds did not answer';$('why').textContent='Check your connection, then reload the page.';return}
  words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=fi;frames();setF(k)}}
  window.READY=1}
 function go(p){here=p;try{localStorage.setItem('rain-place',JSON.stringify(p))}catch(e){}$('hits').innerHTML='';$('q').value='';di=0;load()}
@@ -300,11 +331,11 @@ let qt=0;async function find(v){const w=v.trim().toLowerCase();if(w.length<2){$(
  $('hits').innerHTML=r.slice(0,7).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}</button>`).join('');$('hits').onclick=e=>{const b=e.target.closest('button');if(b)go(r[+b.dataset.i])}}
 $('q').oninput=e=>{clearTimeout(qt);const v=e.target.value;qt=setTimeout(()=>find(v),250)};$('f').onsubmit=e=>{e.preventDefault();const b=$('hits').querySelector('button');if(b)b.click();else find($('q').value)};
 
-for(let i=0;i<750;i++)drops.push({l:Math.random()*.5,x:0,y:0});
-(async()=>{score();art();icon();for(const i of['c1','c2','c3','c4','c5'])ro.observe($(i));ro.observe($('map'));size();
+(async()=>{score();art();icon();for(const i of['c1','c2','c3','c4','c5','c6'])ro.observe($(i));ro.observe($('map'));size();
  try{await raw(RV)}catch(e){const s=await ok(raw('snap.json'));if(s){SNAP=s;now=s.time;here=s.places.find(p=>km(p,here)<3)||s.places[0];$('note').hidden=false;$('note').textContent=`Saved copy from ${dn(now)} ${hm(now)}, for ${s.places.map(p=>p.n.split(',')[0]).join(', ')}. This preview can't fetch live weather.`}}
- await load();if(!still){requestAnimationFrame(loop);toggle(true)}
+ await load();if(!still)toggle(true);
  if(!SNAP)setInterval(()=>{if(!document.hidden)load(true)},6e5)})();
 }
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>
