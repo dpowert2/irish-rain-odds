@@ -35,6 +35,8 @@ form{display:flex;gap:8px;position:relative;flex:1 1 320px;max-width:520px}
 #note{padding:10px 20px;background:var(--dark);color:#fff;font-size:14px}#note[hidden]{display:none}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+/* easing classes for the wobble: change the class on the chart to change how it moves */
+.ease-swell{--ease:.45,.05,.55,.95;--move:2400;--rest:0;--lag:90}.ease-settle{--ease:.16,1,.3,1;--move:1500;--rest:650;--lag:60}.ease-spring{--ease:.34,1.56,.64,1;--move:1100;--rest:500;--lag:45}
 #wob{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}#wob[hidden]{display:none}#wc{display:block;width:100%;height:190px;margin-top:8px;touch-action:pan-y}
 #place{font-size:15px;font-weight:600;color:var(--soft)}
 #say{font-size:clamp(28px,4.2vw,42px);font-weight:800;letter-spacing:-.02em;margin:4px 0 8px}
@@ -65,7 +67,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px
 <section class="hero">
  <div class="side">
   <div class="card"><div id="place">Loading</div><h1 id="say">Reading the radar and the models</h1><p id="why" class="sub"></p>
-   <div id="wob"><h2 id="wh">The next hour</h2><canvas id="wc" role="img" aria-label="Chance of rain over the next hour. The line wobbles more where the forecast is less certain."></canvas><div class="read" id="wt2"></div><p class="sub" style="font-size:13px">Height is the chance of rain. Colour is how heavy it would be. The more it wobbles, the less certain the chance.</p></div>
+   <div id="wob"><h2 id="wh">The next hour</h2><canvas id="wc" class="ease-swell" role="img" aria-label="Chance of rain over the next hour. The line wobbles more where the forecast is less certain."></canvas><div class="read" id="wt2"></div><p class="sub" style="font-size:13px">Height is the chance of rain. Colour is how heavy it would be. The more it wobbles, the less certain the chance.</p></div>
    <div class="nums"><div><b id="n1">–</b><span>chance of rain in the next hour</span></div><div><b id="n2">–</b><span id="n2l">chance it stays dry for three hours</span></div><div><b id="n3">–</b><span id="n3l">highest hourly chance, next 24 hours</span></div></div></div>
   <div class="card vote" id="vote"><h2 id="vq">What is it doing there now?</h2><div class="vb"><button type="button" data-v="dry">Dry</button><button type="button" data-v="drizzle">Drizzle</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="heavy">Heavy rain</button></div><p id="vs" class="sub" role="status"></p></div>
   <div class="card"><h2>The next two hours</h2><p class="sub">Chance that rain or drizzle is falling in each ten minutes.</p><svg id="c1" class="chart" height="251" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div></div>
@@ -218,9 +220,9 @@ async function field(host,fr){const c=document.createElement('canvas');c.width=c
  const d=x.getImageData(0,0,RN,RN),a=d.data,F=new Float32Array(RN*RN);
  for(let i=0;i<F.length;i++){const k=i*4;if(a[k+3]<128)continue;let v=.15;if(a[k+3]>250){let bd=1e9;for(const q of CLS){const e=(a[k]-q[0])**2+(a[k+1]-q[1])**2+(a[k+2]-q[2])**2;if(e<bd){bd=e;v=q[3]}}}F[i]=v}
  const B=new Float32Array(F.length);for(let y=1;y<RN-1;y++)for(let i=y*RN+1,e=i+RN-2;i<e;i++)B[i]=(Math.log1p(F[i]*8)*4+Math.log1p(F[i-1]*8)+Math.log1p(F[i+1]*8)+Math.log1p(F[i-RN]*8)+Math.log1p(F[i+RN]*8))/8;return{t:fr.time,F,B}}
-const INK=[[.2,'#5cc4ff','0.2'],[.6,'#1f93ff','0.6'],[1.2,'#0a5cf0','1.2'],[2.5,'#00a65a','2.5'],[5,'#ffd000','5'],[10,'#ff6a00','10'],[20,'#e0001b','20']];
+const INK=[[.2,'#b4d6f2','0.2'],[.6,'#78b0e8','0.6'],[1.2,'#2f7ad0','1.2'],[2.5,'#15418f','2.5'],[5,'#b02a5c','5'],[10,'#f0452f','10'],[20,'#ff9a2e','20']];
 /* colour tables: packed pixels, so a whole frame is one table lookup per point */
-const ALPHA={lo:.55,hi:.72};
+const ALPHA={lo:.55,hi:.86};
 const pack=h=>(255<<24|parseInt(h.slice(5,7),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0,LN=1024,LM=6.2,LIFT=.3;
 const RL=new Uint32Array(LN+1),PL=new Uint32Array(LN+1),sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},grad=(L,f,v,al)=>{const h=q=>[1,3,5].map(i=>parseInt(q[1].slice(i,i+2),16));let c=h(L[0]);for(let i=1;i<L.length;i++){const t=Math.min(1,Math.max(0,(v-f(L[i-1][0]))/(f(L[i][0])-f(L[i-1][0])))),d=h(L[i]);c=c.map((x,k)=>x+(d[k]-x)*t)}return((Math.round(al*255)<<24)|(Math.round(c[2])<<16)|(Math.round(c[1])<<8)|Math.round(c[0]))>>>0};for(let i=0;i<=LN;i++){const v=i/LN*LM;RL[i]=grad(INK,x=>Math.log1p(x*8),v,sstep(Math.log1p(.64),Math.log1p(4.4),v)*(ALPHA.lo+(ALPHA.hi-ALPHA.lo)*Math.min(1,v/4.4)))}
 function motion(R,la,lo){const n=R.length;if(n<4)return[0,0,0];const q=4,W=RN/q,small=F=>{const o=new Float32Array(W*W);for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const v=F[y*RN+x];if(v)o[(y/q|0)*W+(x/q|0)]+=Math.log1p(v*5)}return o};
@@ -268,19 +270,26 @@ function hourCurve(){const L=RAD?.at(-1),N=D?.N;$('wob').hidden=!N?.length;if(!N
  for(let m=0;m<=60;m+=5){const t=now+m*60,p=clamp(terp(t,N.map(n=>n.t),N.map(n=>n.p)),0,1),h=D.H.find(h=>t<h.t+3600),z=h?.z??-.85,e=Object.values(h?.each||{}).map(odds),mu=e.length?e.reduce((a,b)=>a+b)/e.length:0,dz=e.length?e.map(x=>(x-mu)*.6):[0],q=[];
   if(L){const min=(t-L.t)/60;for(const[k,a]of VAR){const u=D.u||[0,0],c=Math.cos(a)*k,d=Math.sin(a)*k,f=share(L,[u[0]*c-u[1]*d,u[0]*d+u[1]*c],min);for(const o of dz)q.push(given(sig(slot(min,1)+slot(min,2)*f+slot(min,3)*(z+o)),t))}}else for(const o of dz)q.push(given(sig(M.mo[0]+M.mo[1]*(z+o)),t));
   const av=q.reduce((a,b)=>a+b)/q.length,sd=Math.sqrt(q.reduce((a,b)=>a+(b-av)**2,0)/q.length);W.push({m,t,p,sd:clamp(sd,.004,.25),r:rateAt(L,t)})}
- WB=W;hourSay();if(still)wobble(0)}
+ if(WB&&!still){WO=WB;WT=performance.now()}WB=W;hourSay();if(still)wobble(0)}
 const strong=r=>r==null||r<.6?'drizzle or very light':r<2.5?'light':r<10?'moderate':'heavy';
 function hourSay(){const b=WP==null?null:WB.reduce((a,c)=>Math.abs(c.m-WP)<Math.abs(a.m-WP)?c:a),pk=WB.reduce((a,c)=>c.p>a.p?c:a),lo=q=>`${pc(clamp(q.p-q.sd,0,1))} to ${pc(clamp(q.p+q.sd,0,1))}`;
  $('wt2').innerHTML=b?`<b>${hm(b.t)}: ${pc(b.p)}</b> chance of rain, plausibly ${lo(b)}. If it rains, ${strong(b.r)}.`:pk.p<.12?`<b>Most likely dry.</b> The chance stays at ${pc(pk.p)} or below for the hour.`:`<b>Highest at ${pk.m?hm(pk.t):'the moment'}: ${pc(pk.p)}</b>, plausibly ${lo(pk)}. If it rains, ${strong(pk.r)}.`}
+let WO=null,WT=0;const bez=(q,t)=>{const f=(u,a,b)=>3*(1-u)*(1-u)*u*a+3*(1-u)*u*u*b+u*u*u;let l=0,h=1;for(let i=0;i<18;i++){const m=(l+h)/2;f(m,q[0],q[2])<t?l=m:h=m}return f((l+h)/2,q[1],q[3])},
+ MOVE=(()=>{let c,o;return()=>{if(c===wc.className)return o;c=wc.className;const g=getComputedStyle(wc),v=k=>g.getPropertyValue(k).split(',').map(Number);return o={e:v('--ease'),d:v('--move')[0],r:v('--rest')[0],l:v('--lag')[0]}}})(),
+ aim=(i,n)=>{const q=Math.sin(i*127.1+n*311.7)*43758.5453;return((q-Math.floor(q))*2-1)*1.25};
+/* each of 19 points along the hour eases from one plausible value to the next, a little after its neighbour */
 function wobble(T){const w=wc.clientWidth,h=190,d=Math.min(2,devicePixelRatio||1);if(!w)return;if(wc.width!==Math.round(w*d)){wc.width=Math.round(w*d);wc.height=h*d}wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,w,h);if(!WB)return;
  const X=m=>40+m/60*(w-52),Y=q=>h-40-q*(h-54),at=(m,k)=>{const i=Math.min(11,Math.floor(m/5)),f=m/5-i,g=f*f*(3-2*f);return WB[i][k]*(1-g)+WB[i+1][k]*g};
  wx.font='12px Inter,sans-serif';wx.textAlign='right';for(const q of[0,.5,1]){wx.strokeStyle=q?'rgba(0,0,0,.07)':'rgba(0,0,0,.25)';wx.lineWidth=1;wx.beginPath();wx.moveTo(40,Y(q));wx.lineTo(w-12,Y(q));wx.stroke();wx.fillStyle='#5B6472';wx.fillText(q*100+'%',35,Y(q)+4)}
  wx.textAlign='center';for(const m of[0,15,30,45,60]){wx.fillStyle='#5B6472';wx.textAlign=m===60?'right':'center';wx.fillText(m?hm(now+m*60):'Now',m===60?w-6:X(m),h-23)}wx.textAlign='center';wx.fillStyle='#374151';wx.font='600 12px Inter,sans-serif';wx.fillText('Time (Irish time)',(w+28)/2,h-4);
  const G=wx.createLinearGradient(40,0,w-12,0);for(const b of WB){const v=Math.log1p((b.r??.3)*8),c=RL[Math.max(1,Math.min(LN,v/LM*LN|0))];G.addColorStop(b.m/60,`rgb(${c&255},${c>>8&255},${c>>16&255})`)}
- const top=[],n=m=>.62*Math.sin(m*.33+T*1.5)+.5*Math.sin(m*.81-T*2.1+1.3)+.34*Math.sin(m*1.55+T*2.9+.4),band=(a)=>{const o=[];for(let x=40;x<=w-12;x+=3){const m=(x-40)/(w-52)*60;o.push([x,Y(clamp(at(m,'p')+a*at(m,'sd'),0,1))])}return o};
- for(let x=40;x<=w-11;x+=2){const m=clamp((x-40)/(w-52)*60,0,60);top.push([x,Y(clamp(at(m,'p')+(still?0:at(m,'sd')*1.35*n(m)),0,1))])}
- const up=band(1.4),dn_=band(-1.4).reverse();wx.fillStyle=G;wx.globalAlpha=.16;wx.beginPath();up.concat(dn_).forEach((q,i)=>i?wx.lineTo(...q):wx.moveTo(...q));wx.fill();
- wx.globalAlpha=.78;wx.beginPath();wx.moveTo(40,Y(0));top.forEach(q=>wx.lineTo(...q));wx.lineTo(top.at(-1)[0],Y(0));wx.fill();wx.globalAlpha=1;wx.strokeStyle='#0a3c8c';wx.lineWidth=2.5;wx.lineJoin='round';wx.beginPath();top.forEach((q,i)=>i?wx.lineTo(...q):wx.moveTo(...q));wx.stroke();
+ const mv=MOVE(),one=mv.d+mv.r,ms=T*1e3,nw=performance.now(),b0=WO?bez([.45,.05,.55,.95],clamp((nw-WT)/900,0,1)):1;if(b0>=1)WO=null;
+ const val=(m,k)=>{const v=at(m,k);if(!WO)return v;const i=Math.min(11,Math.floor(m/5)),f=m/5-i;return(WO[i][k]*(1-f)+WO[i+1][k]*f)*(1-b0)+v*b0},Q=19,
+  pts=a=>Array.from({length:Q},(_,i)=>{const m=i/(Q-1)*60;let o=a;if(a==null){if(still)o=0;else{const t=Math.max(0,ms-i*mv.l),n=Math.floor(t/one),k=bez(mv.e,Math.min(1,(t-n*one)/mv.d)),x=aim(i,n);o=x+(aim(i,n+1)-x)*k}}return[X(m),Y(clamp(val(m,'p')+o*val(m,'sd'),0,1))]}),
+  line=q=>{for(let i=0;i<q.length-1;i++){const p0=q[i-1]||q[i],p1=q[i],p2=q[i+1],p3=q[i+2]||p2,y=v=>clamp(v,Y(1),Y(0));wx.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,y(p1[1]+(p2[1]-p0[1])/6),p2[0]-(p3[0]-p1[0])/6,y(p2[1]-(p3[1]-p1[1])/6),p2[0],p2[1])}},
+  up=pts(1.4),lo=pts(-1.4).reverse(),now_=pts(null);
+ wx.fillStyle=G;wx.globalAlpha=.2;wx.beginPath();wx.moveTo(...up[0]);line(up);wx.lineTo(...lo[0]);line(lo);wx.closePath();wx.fill();
+ wx.globalAlpha=.92;wx.beginPath();wx.moveTo(X(0),Y(0));wx.lineTo(...now_[0]);line(now_);wx.lineTo(X(60),Y(0));wx.closePath();wx.fill();wx.globalAlpha=1;
  if(WP!=null){wx.strokeStyle='rgba(17,24,39,.4)';wx.lineWidth=1;wx.beginPath();wx.moveTo(X(WP),Y(1));wx.lineTo(X(WP),Y(0));wx.stroke()}}
 wc.onpointerdown=wc.onpointermove=e=>{if(!WB)return;const q=wc.getBoundingClientRect();WP=Math.round(clamp((e.clientX-q.left-40)/(q.width-52),0,1)*12)*5;hourSay();if(still)wobble(0)};wc.onpointerleave=()=>{WP=null;if(WB){hourSay();if(still)wobble(0)}};
 new IntersectionObserver(e=>WV=e[0].isIntersecting).observe(wc);let wl0=0;const wloop=t=>{requestAnimationFrame(wloop);if(!WV||document.hidden||t-wl0<30)return;wl0=t;wobble(t/1e3)};
@@ -344,7 +353,7 @@ let FR=[],fi=0,playing=false,TAGGED=null,VIS=true;const cv=$('rain'),cx=cv.getCo
 function size(){const w=$('map').clientWidth;if(!w)return;if(GL){if(D&&FR.length)axis();return}art();if(D&&FR.length)axis();paint()}
 const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1),y=clamp((55.5-la)/.525,0,NY-1),i=Math.min(x|0,NX-2),j=Math.min(y|0,NY-2),f=x-i,h=y-j,q=(i,j)=>A[clamp(j,0,NY-1)*NX+clamp(i,0,NX-1)]??0,row=k=>cr(q(i-1,k),q(i,k),q(i+1,k),q(i+2,k),f);return clamp(cr(row(j-1),row(j),row(j+1),row(j+2),h),0,1)};
-const BAND=[[.1,'#a8dcff','10'],[.2,'#6cc5ff','20'],[.3,'#35a4ff','30'],[.4,'#0f7dfa','40'],[.5,'#0a5cf0','50'],[.6,'#00a65a','60'],[.7,'#ffd000','70'],[.8,'#ff6a00','80'],[.9,'#e0001b','90']];
+const BAND=[[.1,'#b4d6f2','10'],[.2,'#93c2ec','20'],[.3,'#6aa6e4','30'],[.4,'#3f87d8','40'],[.5,'#2563b4','50'],[.6,'#15418f','60'],[.7,'#b02a5c','70'],[.8,'#f0452f','80'],[.9,'#ff9a2e','90']];
 for(let i=0;i<=LN;i++)PL[i]=grad(BAND,x=>x,i/LN,sstep(.03,.24,i/LN)*(ALPHA.lo+(ALPHA.hi-ALPHA.lo)*i/LN));
 /* a frame can fall between two maps. Radar is carried along its measured motion from both sides, and hourly odds are blended */
 let pos=0,IMG=null,SCL=2,slow=0;
