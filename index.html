@@ -35,6 +35,7 @@ form{display:flex;gap:8px;position:relative;flex:1 1 320px;max-width:520px}
 #note{padding:10px 20px;background:var(--dark);color:#fff;font-size:14px}#note[hidden]{display:none}
 main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .hero{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#wob{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}#wob[hidden]{display:none}#wc{display:block;width:100%;height:190px;margin-top:8px;touch-action:pan-y}
 #place{font-size:15px;font-weight:600;color:var(--soft)}
 #say{font-size:clamp(28px,4.2vw,42px);font-weight:800;letter-spacing:-.02em;margin:4px 0 8px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);margin-top:18px;padding-top:16px;gap:12px}
@@ -64,6 +65,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px
 <section class="hero">
  <div class="side">
   <div class="card"><div id="place">Loading</div><h1 id="say">Reading the radar and the models</h1><p id="why" class="sub"></p>
+   <div id="wob"><h2 id="wh">The next hour</h2><canvas id="wc" role="img" aria-label="Chance of rain over the next hour. The line wobbles more where the forecast is less certain."></canvas><div class="read" id="wt2"></div><p class="sub" style="font-size:13px">Height is the chance of rain. Colour is how heavy it would be. The more it wobbles, the less certain the chance.</p></div>
    <div class="nums"><div><b id="n1">–</b><span>chance of rain in the next hour</span></div><div><b id="n2">–</b><span id="n2l">chance it stays dry for three hours</span></div><div><b id="n3">–</b><span id="n3l">highest hourly chance, next 24 hours</span></div></div></div>
   <div class="card vote" id="vote"><h2 id="vq">What is it doing there now?</h2><div class="vb"><button type="button" data-v="dry">Dry</button><button type="button" data-v="drizzle">Drizzle</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="heavy">Heavy rain</button></div><p id="vs" class="sub" role="status"></p></div>
   <div class="card"><h2>The next two hours</h2><p class="sub">Chance that rain or drizzle is falling in each ten minutes.</p><svg id="c1" class="chart" height="251" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div></div>
@@ -105,6 +107,7 @@ footer{font-size:13px;color:var(--soft);max-width:90ch;padding:4px 4px 0}footer 
  <div class="card"><h2>When it said 70%, did it rain 70% of the time?</h2><p class="sub">Across: the chance forecast. Up: how often the sensors recorded rain. On the dotted line is ideal.</p><svg id="c5" class="chart" height="270" role="img" aria-label="Forecast chance against how often it rained"></svg></div>
 </section>
 <footer><p><b>How it works.</b> Each hour's chance comes from one statistical model that reads seven forecasts together. It was fitted to eight days of minute-by-minute readings from Met Éireann weather sensors, which detect drizzle that radar misses. It also reads forecast low cloud, because drizzle can fall from low cloud when the models predict no rain. For the next 40 minutes it also uses live radar, tracked forward. On the map, showers after the latest scan follow the motion measured around them and change shape: small features fade at the rate they have been fading in recent scans, and rain rates are kept in line with the latest scan. Dry-spell odds come from simulating the next two days 3,000 times, with wet and dry hours clustering the way the sensors show they do. Forecasts more than a day ahead are pulled towards the average, because older forecasts were measurably less reliable. An hour counts as rainy if a sensor would detect at least five minutes of rain or drizzle. If you report what you see, the next couple of hours are updated using how closely ten-minute spells followed each other at the sensors. Reports are stored without a name, with the location rounded to about 1 km and a random device number. Eight days is a short record and it was mostly mild, drizzly weather, so the scores will move as more data comes in.</p>
+<p>The wobble in the next-hour chart recalculates the chance for showers moving up to 20% faster or slower, or veering to either side, combined with each model's own opinion. The spread of those answers sets how far the line moves. Satellite images were tested on the same sensors and added less than one point, so they are not used directly. WeatherNext 3 already uses them.</p>
 <p id="src"></p>
 <p>Radar, sensors and forecast: <a href="https://www.met.ie">Met Éireann</a> (CC BY 4.0, processed here; Met Éireann accepts no liability for errors). Models: Google WeatherNext 2 and 3, ECMWF, UK Met Office, KNMI, DWD and NOAA through <a href="https://open-meteo.com">Open-Meteo</a> (free tier, non-commercial use). Live radar tiles: <a href="https://www.rainviewer.com">RainViewer</a>. Map: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. County lines when zoomed out: Natural Earth. For official warnings, use <a href="https://www.met.ie/warnings">met.ie</a>.</p></footer>
 </main>
@@ -254,6 +257,34 @@ $('vote').onclick=async e=>{const b=e.target.closest('button');if(!b||!D||SNAP)r
  try{const q=await fetch(SB,{method:'POST',headers:{apikey:SK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({seen:o.v,lat:+here.la.toFixed(2),lon:+here.lo.toFixed(2),device:DEV,p_shown:shown,p_model:h?.z==null?null:sig(h.z),radar_share:n?.fr??null,inputs:inp})});o.ok=q.ok}catch(e){}
  OBS=o;try{localStorage.setItem('rain-seen',JSON.stringify(o))}catch(e){}bs.forEach(x=>x.disabled=false);derive();if(D.H.some(h=>h.z!=null)){words();charts()}setF(pos)};
 
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* the wobbling hour. The chance is recalculated for showers that travel a little faster, slower or to either side, combined with each model's own opinion.
+   How far those answers spread sets how much the line moves */
+let WB=null,WP=null,WV=true;const wc=$('wc'),wx=wc.getContext('2d'),odds=q=>{q=clamp(q,.003,.997);return Math.log(q/(1-q))};
+const VAR=[[1,0],[.8,0],[1.2,0],[1,.22],[1,-.22],[.85,.16],[1.15,-.16]];
+function share(L,u,min){const K=kmpx(here.la),[a,b]=rp(here.la,here.lo),k=min/10,R=terp(min,[0,10,20,30,40,60,120],[4,6,13,18,25,34,34])/K,x=a-u[0]*k,y=b-u[1]*k;let n=0,w=0;for(let j=Math.floor(y-R);j<=y+R;j++)for(let i=Math.floor(x-R);i<=x+R;i++){if(i<0||j<0||i>=RN||j>=RN)continue;n++;if(L.F[j*RN+i]>=.3)w++}return n?Math.sqrt(w/n):0}
+function rateAt(L,t){if(!EVO||!L)return null;const k=(t-L.t)/600,n=clamp(Math.round(k),0,6),F=n&&EVO.out?EVO.out[n-1]:EVO.L.at(-1);let[x,y]=rp(here.la,here.lo);x-=CX;y-=CY;if(n&&!EVO.out){x-=(D.um?.[0]||0)*n;y-=(D.um?.[1]||0)*n}const R=5;let s=0,c=0;for(let j=Math.round(y)-R;j<=y+R;j++)for(let i=Math.round(x)-R;i<=x+R;i++){if(i<0||j<0||i>=CW||j>=CH||(i-x)**2+(j-y)**2>R*R)continue;const v=F[j*CW+i];if(v>.58){s+=v;c++}}return c?Math.expm1(s/c)/8:null}
+function hourCurve(){const L=RAD?.at(-1),N=D?.N;$('wob').hidden=!N?.length;if(!N?.length){WB=null;return}const W=[];
+ for(let m=0;m<=60;m+=5){const t=now+m*60,p=clamp(terp(t,N.map(n=>n.t),N.map(n=>n.p)),0,1),h=D.H.find(h=>t<h.t+3600),z=h?.z??-.85,e=Object.values(h?.each||{}).map(odds),mu=e.length?e.reduce((a,b)=>a+b)/e.length:0,dz=e.length?e.map(x=>(x-mu)*.6):[0],q=[];
+  if(L){const min=(t-L.t)/60;for(const[k,a]of VAR){const u=D.u||[0,0],c=Math.cos(a)*k,d=Math.sin(a)*k,f=share(L,[u[0]*c-u[1]*d,u[0]*d+u[1]*c],min);for(const o of dz)q.push(given(sig(slot(min,1)+slot(min,2)*f+slot(min,3)*(z+o)),t))}}else for(const o of dz)q.push(given(sig(M.mo[0]+M.mo[1]*(z+o)),t));
+  const av=q.reduce((a,b)=>a+b)/q.length,sd=Math.sqrt(q.reduce((a,b)=>a+(b-av)**2,0)/q.length);W.push({m,t,p,sd:clamp(sd,.004,.25),r:rateAt(L,t)})}
+ WB=W;hourSay();if(still)wobble(0)}
+const strong=r=>r==null||r<.6?'drizzle or very light':r<2.5?'light':r<10?'moderate':'heavy';
+function hourSay(){const b=WP==null?null:WB.reduce((a,c)=>Math.abs(c.m-WP)<Math.abs(a.m-WP)?c:a),pk=WB.reduce((a,c)=>c.p>a.p?c:a),lo=q=>`${pc(clamp(q.p-q.sd,0,1))} to ${pc(clamp(q.p+q.sd,0,1))}`;
+ $('wt2').innerHTML=b?`<b>${hm(b.t)}: ${pc(b.p)}</b> chance of rain, plausibly ${lo(b)}. If it rains, ${strong(b.r)}.`:pk.p<.12?`<b>Most likely dry.</b> The chance stays at ${pc(pk.p)} or below for the hour.`:`<b>Highest at ${pk.m?hm(pk.t):'the moment'}: ${pc(pk.p)}</b>, plausibly ${lo(pk)}. If it rains, ${strong(pk.r)}.`}
+function wobble(T){const w=wc.clientWidth,h=190,d=Math.min(2,devicePixelRatio||1);if(!w)return;if(wc.width!==Math.round(w*d)){wc.width=Math.round(w*d);wc.height=h*d}wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,w,h);if(!WB)return;
+ const X=m=>40+m/60*(w-52),Y=q=>h-40-q*(h-54),at=(m,k)=>{const i=Math.min(11,Math.floor(m/5)),f=m/5-i,g=f*f*(3-2*f);return WB[i][k]*(1-g)+WB[i+1][k]*g};
+ wx.font='12px Inter,sans-serif';wx.textAlign='right';for(const q of[0,.5,1]){wx.strokeStyle=q?'rgba(0,0,0,.07)':'rgba(0,0,0,.25)';wx.lineWidth=1;wx.beginPath();wx.moveTo(40,Y(q));wx.lineTo(w-12,Y(q));wx.stroke();wx.fillStyle='#5B6472';wx.fillText(q*100+'%',35,Y(q)+4)}
+ wx.textAlign='center';for(const m of[0,15,30,45,60]){wx.fillStyle='#5B6472';wx.textAlign=m===60?'right':'center';wx.fillText(m?hm(now+m*60):'Now',m===60?w-6:X(m),h-23)}wx.textAlign='center';wx.fillStyle='#374151';wx.font='600 12px Inter,sans-serif';wx.fillText('Time (Irish time)',(w+28)/2,h-4);
+ const G=wx.createLinearGradient(40,0,w-12,0);for(const b of WB){const v=Math.log1p((b.r??.3)*8),c=RL[Math.max(1,Math.min(LN,v/LM*LN|0))];G.addColorStop(b.m/60,`rgb(${c&255},${c>>8&255},${c>>16&255})`)}
+ const top=[],n=m=>.62*Math.sin(m*.33+T*1.5)+.5*Math.sin(m*.81-T*2.1+1.3)+.34*Math.sin(m*1.55+T*2.9+.4),band=(a)=>{const o=[];for(let x=40;x<=w-12;x+=3){const m=(x-40)/(w-52)*60;o.push([x,Y(clamp(at(m,'p')+a*at(m,'sd'),0,1))])}return o};
+ for(let x=40;x<=w-11;x+=2){const m=clamp((x-40)/(w-52)*60,0,60);top.push([x,Y(clamp(at(m,'p')+(still?0:at(m,'sd')*1.35*n(m)),0,1))])}
+ const up=band(1.4),dn_=band(-1.4).reverse();wx.fillStyle=G;wx.globalAlpha=.16;wx.beginPath();up.concat(dn_).forEach((q,i)=>i?wx.lineTo(...q):wx.moveTo(...q));wx.fill();
+ wx.globalAlpha=.78;wx.beginPath();wx.moveTo(40,Y(0));top.forEach(q=>wx.lineTo(...q));wx.lineTo(top.at(-1)[0],Y(0));wx.fill();wx.globalAlpha=1;wx.strokeStyle='#0a3c8c';wx.lineWidth=2.5;wx.lineJoin='round';wx.beginPath();top.forEach((q,i)=>i?wx.lineTo(...q):wx.moveTo(...q));wx.stroke();
+ if(WP!=null){wx.strokeStyle='rgba(17,24,39,.4)';wx.lineWidth=1;wx.beginPath();wx.moveTo(X(WP),Y(1));wx.lineTo(X(WP),Y(0));wx.stroke()}}
+wc.onpointerdown=wc.onpointermove=e=>{if(!WB)return;const q=wc.getBoundingClientRect();WP=Math.round(clamp((e.clientX-q.left-40)/(q.width-52),0,1)*12)*5;hourSay();if(still)wobble(0)};wc.onpointerleave=()=>{WP=null;if(WB){hourSay();if(still)wobble(0)}};
+new IntersectionObserver(e=>WV=e[0].isIntersecting).observe(wc);let wl0=0;const wloop=t=>{requestAnimationFrame(wloop);if(!WV||document.hidden||t-wl0<30)return;wl0=t;wobble(t/1e3)};
+
 /* charts */
 const plots={};
 function plot(id,o){plots[id]=o;draw(id)}
@@ -310,7 +341,6 @@ function art(){if(GL){mark(GL);if(!GL.getBounds().contains([here.lo,here.la]))GL
 
 /* weather layer: flat colour bands over a plain base */
 let FR=[],fi=0,playing=false,TAGGED=null,VIS=true;const cv=$('rain'),cx=cv.getContext('2d');
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function size(){const w=$('map').clientWidth;if(!w)return;if(GL){if(D&&FR.length)axis();return}art();if(D&&FR.length)axis();paint()}
 const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
 const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1),y=clamp((55.5-la)/.525,0,NY-1),i=Math.min(x|0,NX-2),j=Math.min(y|0,NY-2),f=x-i,h=y-j,q=(i,j)=>A[clamp(j,0,NY-1)*NX+clamp(i,0,NX-1)]??0,row=k=>cr(q(i-1,k),q(i,k),q(i+1,k),q(i+2,k),f);return clamp(cr(row(j-1),row(j),row(j+1),row(j+2),h),0,1)};
@@ -324,7 +354,7 @@ const CX=Math.floor((mx0-RX)/RS*RN)-60,CY=Math.floor((my0-RY)/RS*RN)-24,CW=Math.
 let EVO=null,EVR=null,WK=null,evid=0;
 const crop=F=>{const o=new Float32Array(CW*CH);for(let y=0;y<CH;y++)o.set(F.subarray((y+CY)*RN+CX,(y+CY)*RN+CX+CW),y*CW);return o};
 function evolveRadar(R,g){EVO=null;const id=++evid,L=R.map(r=>crop(r.B)),flat=()=>({u:new Float32Array(CW*CH).fill(g[0]),v:new Float32Array(CW*CH).fill(g[1])}),c=flat();EVO={L,F:L.slice(1).map(()=>c),u:c.u,v:c.v,out:null};
- try{if(!WK)WK=new Worker(URL.createObjectURL(new Blob([$('evo').textContent],{type:'text/javascript'})));WK.onmessage=e=>{if(e.data.id!==evid)return;EVO={L,F:e.data.F,u:e.data.u,v:e.data.v,out:e.data.out};window.EVOLVED=1;if(!playing)paint()};WK.postMessage({id,L,w:CW,h:CH,g:[g[0],g[1]],n:6})}catch(e){}}
+ try{if(!WK)WK=new Worker(URL.createObjectURL(new Blob([$('evo').textContent],{type:'text/javascript'})));WK.onmessage=e=>{if(e.data.id!==evid)return;EVO={L,F:e.data.F,u:e.data.u,v:e.data.v,out:e.data.out};window.EVOLVED=1;if(D?.N)hourCurve();if(!playing)paint()};WK.postMessage({id,L,w:CW,h:CH,g:[g[0],g[1]],n:6})}catch(e){}}
 function radarPx(A,B,U,V,f,k0){const W=cv.width,H=cv.height,o=IMG.px,x0=(mx0-RX)/RS*RN-CX,y0=(my0-RY)/RS*RN-CY,k=(mx1-mx0)/RS*RN/W,m=LN/LM,lift=LIFT*4*f*(1-f);
  const bi=(F,x,y)=>{const i=x|0,j=y|0;if(x<0||y<0||i>=CW-1||j>=CH-1)return 0;const q=j*CW+i,a=F[q],b=F[q+1],c=F[q+CW],d=F[q+CW+1];if(a+b+c+d===0)return 0;const u=x-i,v=y-j;return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v};
  for(let j=0,n=0;j<H;j++){const y=y0+(j+.5)*k-.5,yy=(y+.5|0)*CW;for(let i=0;i<W;i++,n++){const x=x0+(i+.5)*k-.5,q=yy+(x+.5|0),u=U[q],w=V[q];let v=bi(A,x-u*(k0+f),y-w*(k0+f));if(B){const z=bi(B,x+u*(1-f),y+w*(1-f)),l=v*(1-f)+z*f;v=l+lift*((v>z?v:z)-l)}o[n]=v>0?RL[Math.min(LN,v*m|0)]:0}}}
@@ -421,7 +451,7 @@ $('lay').onclick=e=>{const b=e.target.closest('button');if(!b||!GL)return;if(b.i
 
 /* headline */
 function words(){const{H,N}=D,h24=H.filter(h=>h.t+3600>now&&h.t<now+24*3600&&h.p[0]!=null),n0=N?.[0]?.p,n1=D.p1??h24[0]?.p[0],pk=h24.length?h24.reduce((a,b)=>b.p[0]>a.p[0]?b:a):null;$('n1').textContent=pc(n1);
- if(D.S){const e=D.rows[D.j3-1].t+3600;$('n2').textContent=pc(dryP(D.S,0,D.j3));$('n2l').textContent=`chance it stays dry until ${hm(e)}`}else $('n2').textContent='–';
+ if(D.S){const e=D.rows[D.j3-1].t+3600;$('n2').textContent=pc(Math.min(dryP(D.S,0,D.j3),1-(D.p1??0)));$('n2l').textContent=`chance it stays dry until ${hm(e)}`}else $('n2').textContent='–';
  if(pk){$('n3').textContent=pc(pk.p[0]);$('n3l').textContent=`highest hourly chance in 24 hours, ${dn(pk.t)} ${hm(pk.t)}`}
  let s,tA=null;const stop=N?.find(n=>n.p<.3),go=N?.find(n=>n.p>=.5);if(D.S)for(let k=1;k<=Math.min(D.S.K,36);k++)if(dryP(D.S,0,k)<.5){tA=D.rows[k-1].t+3600;break}
  if(n0>=.5)s=stop?`Rain likely now, easing by ${hm(stop.t)}`:'Rain likely for the next two hours';
@@ -447,15 +477,15 @@ function frames(){FR=[];(RAD||[]).forEach(r=>FR.push({k:'radar',t:r.t,r}));D.r0=
 function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H){h.b??=[...h.p];h.p=[...h.b];if(h.b[0]!=null&&h.t+3600>now&&h.t<now+10800){h.p[0]=given(h.b[0],Math.max(now,h.t+1200),15);for(let q=1;q<4;q++)h.p[q]=Math.min(h.p[q-1],h.b[q]*(h.b[0]?Math.min(3,h.p[0]/h.b[0]):1))}}
  const R=D.H.filter(h=>h.p[0]!=null&&h.t+3600>now+600).slice(0,48);D.rows=R;D.S=null;D.p1=null;
  if(R.length>3){const mg=R.map(r=>r.b?.[0]??r.p[0]),e0=R[0].t+3600,rem=(e0-now)/3600,a=hourP(D.N0,R[0].z,now,e0);if(a!=null)mg[0]=a;mg[0]=1-Math.pow(1-mg[0],clamp(rem,.15,1));
-  D.p1=hourP(D.N0,rem>=.5?R[0].z:R[1].z,now,now+3600)??(rem>=.5?R[0].b?.[0]:R[1].b?.[0]);D.p1=given(D.p1,now,15);mg[0]=given(mg[0],now,15);for(let k=1;k<4&&k<mg.length;k++)mg[k]=given(mg[k],R[k].t+1200);D.S=paths(mg);D.j3=clamp(R.findIndex(r=>r.t+3600>=now+2.5*3600)+1,1,R.length)}
- ballot()}
+  D.p1=hourP(D.N0,rem>=.5?R[0].z:R[1].z,now,now+3600)??(rem>=.5?R[0].b?.[0]:R[1].b?.[0]);D.p1=given(D.p1,now,15);/* the hour cannot be less likely than any moment inside it */if(D.p1!=null&&D.N?.length)D.p1=Math.max(D.p1,...[0,5,10,15,20,25,30,35,40,45,50,55,60].map(m=>terp(now+m*60,D.N.map(n=>n.t),D.N.map(n=>n.p))));mg[0]=given(mg[0],now,15);for(let k=1;k<4&&k<mg.length;k++)mg[k]=given(mg[k],R[k].t+1200);D.S=paths(mg);D.j3=clamp(R.findIndex(r=>r.t+3600>=now+2.5*3600)+1,1,R.length)}
+ hourCurve();ballot()}
 async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);if(fresh||!RAD){try{RAD=await radar()}catch(e){RAD=null}}
  const[det,mean,mem,met]=await Promise.all([ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),ok(get(U.met,'text'))]);if(id!==seq)return;
  D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,53.4,-8):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
  derive();
  const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
  $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
- if(got.length<3){D.N=[];D.N0=[];D.S=null;$('say').textContent=RAD?'The forecast models are not loading':'The weather feeds did not answer';$('why').textContent=(RAD?'The map still shows live radar, but the chances need the models. ':'')+'Trying again in a minute.';for(const n of['n1','n2','n3'])$(n).textContent='–';for(const c of['c1','c2','c6','c3']){delete plots[c];$(c).innerHTML=''}for(const r of['r1','r2','r6','r3'])$(r).textContent='Waiting for the forecast models.';$('wr').textContent='';$('days').innerHTML='';$('place').textContent=here.n;frames();window.READY=1;setTimeout(()=>{if(id===seq)load()},6e4);return}
+ if(got.length<3){D.N=[];D.N0=[];D.S=null;hourCurve();$('say').textContent=RAD?'The forecast models are not loading':'The weather feeds did not answer';$('why').textContent=(RAD?'The map still shows live radar, but the chances need the models. ':'')+'Trying again in a minute.';for(const n of['n1','n2','n3'])$(n).textContent='–';for(const c of['c1','c2','c6','c3']){delete plots[c];$(c).innerHTML=''}for(const r of['r1','r2','r6','r3'])$(r).textContent='Waiting for the forecast models.';$('wr').textContent='';$('days').innerHTML='';$('place').textContent=here.n;frames();window.READY=1;setTimeout(()=>{if(id===seq)load()},6e4);return}
  words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=pos;frames();setF(k)}if((!GR||!GOK)&&!SNAP)setTimeout(async()=>{if(id!==seq)return;const v=await ok(grid());if(v)GR=v;if(v&&id===seq){const k=pos;frames();setF(k)}},2e4)}
  window.READY=1}
 function go(p){here=p;try{localStorage.setItem('rain-place',JSON.stringify(p))}catch(e){}$('hits').innerHTML='';$('q').value='';di=0;load()}
@@ -472,6 +502,7 @@ let qt=0;async function find(v){const w=v.trim().toLowerCase();if(w.length<2){$(
  $('hits').innerHTML=r.slice(0,7).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}</button>`).join('');$('hits').onclick=e=>{const b=e.target.closest('button');if(b)go(r[+b.dataset.i])}}
 $('q').oninput=e=>{clearTimeout(qt);const v=e.target.value;qt=setTimeout(()=>find(v),250)};$('f').onsubmit=e=>{e.preventDefault();const b=$('hits').querySelector('button');if(b)b.click();else find($('q').value)};
 
+if(!still)requestAnimationFrame(wloop);
 (async()=>{score();art();icon();for(const i of['c1','c2','c3','c4','c5','c6'])ro.observe($(i));ro.observe($('map'));size();
  try{await raw(RV)}catch(e){const s=await ok(raw('snap.json'));if(s){SNAP=s;now=s.time;here=s.places.find(p=>km(p,here)<3)||s.places[0];$('note').hidden=false;$('note').textContent=`Saved copy from ${dn(now)} ${hm(now)}, for ${s.places.map(p=>p.n.split(',')[0]).join(', ')}. This preview can't fetch live weather.`}}
  if(!SNAP)zoomMap();await load();if(!still)toggle(true);
