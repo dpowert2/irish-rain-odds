@@ -252,7 +252,7 @@ function ballot(){const o=seen(),nm=here.n.split(',')[0];$('vote').hidden=!!SNAP
 $('vote').onclick=async e=>{const b=e.target.closest('button');if(!b||!D||SNAP)return;const bs=[...$('vote').querySelectorAll('button')];bs.forEach(x=>x.disabled=true);now=Date.now()/1e3;const n=D.N0?.length?near(D.N0,now,n=>n.t):null,h=D.H.find(h=>now<h.t+3600),shown=D.N?.length?near(D.N,now,n=>n.t).p:null,inp={};for(const m in D.s){const v=D.s[m].a[(h?h.t+3600-D.s[m].t0:0)/3600];if(v!=null)inp[m]=v}
  const o={v:b.dataset.v,t:now,la:here.la,lo:here.lo,p:n?n.p:.3,ok:false};
  try{const q=await fetch(SB,{method:'POST',headers:{apikey:SK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({seen:o.v,lat:+here.la.toFixed(2),lon:+here.lo.toFixed(2),device:DEV,p_shown:shown,p_model:h?.z==null?null:sig(h.z),radar_share:n?.fr??null,inputs:inp})});o.ok=q.ok}catch(e){}
- OBS=o;try{localStorage.setItem('rain-seen',JSON.stringify(o))}catch(e){}bs.forEach(x=>x.disabled=false);derive();words();charts();setF(fi)};
+ OBS=o;try{localStorage.setItem('rain-seen',JSON.stringify(o))}catch(e){}bs.forEach(x=>x.disabled=false);derive();if(D.H.some(h=>h.z!=null)){words();charts()}setF(pos)};
 
 /* charts */
 const plots={};
@@ -266,7 +266,7 @@ function draw(id){const o=plots[id],e=$(id);if(!o)return;const w=e.clientWidth||
 const path=(pts,X,Y)=>{if(!pts.length)return'';let d=`M${X(pts[0][0])} ${Y(pts[0][1])}`;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],m=(X(a)+X(c))/2;d+=`C${m} ${Y(b)} ${m} ${Y(e)} ${X(c)} ${Y(e)}`}return d};
 const area=(pts,X,Y)=>pts.length?path(pts,X,Y)+`L${X(pts.at(-1)[0])} ${Y(0)}L${X(pts[0][0])} ${Y(0)}Z`:'';
 const near=(l,t,f)=>l.reduce((a,b)=>Math.abs(f(b)-t)<Math.abs(f(a)-t)?b:a);
-const ro=new ResizeObserver(()=>{for(const k in plots)draw(k);size()});
+const ro=new ResizeObserver(()=>{for(const k in plots)if(plots[k])draw(k);size()});
 
 function charts(){const{H,N}=D,h48=H.filter(h=>h.t<now+48*3600&&h.p[0]!=null);
  if(N?.length)plot('c1',{xl:'Time today (Irish time)',x:[N[0].t,N.at(-1).t],ticks:N.filter(n=>n.t%1800===0).map(n=>[n.t,hm(n.t)]),out:'r1',draw:(X,Y)=>`<path d="${area(N.map(n=>[n.t,n.p]),X,Y)}" fill="#7B9BB5" fill-opacity=".28"/><path d="${path(N.map(n=>[n.t,n.p]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="3"/>`,
@@ -455,7 +455,7 @@ async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place')
  derive();
  const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
  $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
- if(got.length<3&&!RAD){$('say').textContent='The weather feeds did not answer';$('why').textContent='Check your connection, then reload the page.';return}
+ if(got.length<3){D.N=[];D.N0=[];D.S=null;$('say').textContent=RAD?'The forecast models are not loading':'The weather feeds did not answer';$('why').textContent=(RAD?'The map still shows live radar, but the chances need the models. ':'')+'Trying again in a minute.';for(const n of['n1','n2','n3'])$(n).textContent='–';for(const c of['c1','c2','c6','c3']){delete plots[c];$(c).innerHTML=''}for(const r of['r1','r2','r6','r3'])$(r).textContent='Waiting for the forecast models.';$('wr').textContent='';$('days').innerHTML='';$('place').textContent=here.n;frames();window.READY=1;setTimeout(()=>{if(id===seq)load()},6e4);return}
  words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=pos;frames();setF(k)}if((!GR||!GOK)&&!SNAP)setTimeout(async()=>{if(id!==seq)return;const v=await ok(grid());if(v)GR=v;if(v&&id===seq){const k=pos;frames();setF(k)}},2e4)}
  window.READY=1}
 function go(p){here=p;try{localStorage.setItem('rain-place',JSON.stringify(p))}catch(e){}$('hits').innerHTML='';$('q').value='';di=0;load()}
