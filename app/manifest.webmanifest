@@ -1,6 +1,6 @@
 {
- "name": "Irish rain odds",
- "short_name": "Rain odds",
+ "name": "Changeable: Irish weather, hour by hour",
+ "short_name": "Changeable",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
