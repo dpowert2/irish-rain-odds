@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Irish rain odds, experiment</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--m:20px;--bg:#E2E6ED;--surface:#fff;--muted:#F3F4F6;--border:#E5E8EE;--ink:#111827;--body:#374151;--soft:#5B6472;--accent:#E84B3C;--blue:#7B9BB5;--deep:#2F6486;--dark:#1C1C2C;--grey:#D1D5DB}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--body);font:400 15px/1.55 Inter,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{color:var(--ink);line-height:1.15;text-wrap:balance}h2{font-size:20px;font-weight:700}h3{font-size:17px;font-weight:700;margin-top:26px}
+.card{background:var(--surface);border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);padding:24px}
+.sub{color:var(--soft);font-size:14px;margin-top:4px;max-width:68ch}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+svg text{font-family:Inter,sans-serif}
+.chart{width:100%;display:block;touch-action:pan-y;margin-top:12px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--soft);margin-top:10px}.keys i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.read{min-height:44px;background:var(--muted);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:10px}.read b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--surface);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.06);position:relative;z-index:9}
+header strong{font-size:17px;font-weight:800;color:var(--ink);flex:1 0 auto}
+form{display:flex;gap:8px;position:relative;flex:1 1 320px;max-width:520px}
+#q{flex:1;height:44px;border:1px solid var(--grey);border-radius:99px;padding:0 18px;background:var(--muted);font-size:16px}
+#loc{height:44px;padding:0 16px;border-radius:99px;background:var(--dark);color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+#hits{position:absolute;top:50px;left:0;right:0;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.16);overflow:hidden}
+#hits button{display:block;width:100%;text-align:left;padding:12px 18px;background:#fff;min-height:44px}#hits button:hover,#hits button:focus{background:var(--muted)}#hits p{padding:12px 18px}
+#note{padding:10px 20px;background:var(--dark);color:#fff;font-size:14px}#note[hidden]{display:none}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.hero{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+/* easing classes for the wobble: change the class on the chart to change how it moves */
+.ease-swell{--ease:.45,.05,.55,.95;--move:2400;--rest:0;--lag:90}.ease-settle{--ease:.16,1,.3,1;--move:1500;--rest:650;--lag:60}.ease-spring{--ease:.34,1.56,.64,1;--move:1100;--rest:500;--lag:45}
+#wob{border-top:1px solid var(--border);margin-top:16px;padding-top:16px}#wob[hidden]{display:none}#wc{display:block;width:100%;height:190px;margin-top:8px;touch-action:pan-y}
+#place{font-size:15px;font-weight:600;color:var(--soft)}
+#say{font-size:clamp(28px,4.2vw,42px);font-weight:800;letter-spacing:-.02em;margin:4px 0 8px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);margin-top:18px;padding-top:16px;gap:12px}
+.nums b{display:block;font-size:clamp(24px,4vw,38px);font-weight:800;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.nums span{font-size:13px;color:var(--soft)}
+.side{display:contents}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.side{order:2;display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}}
+.mapc,.glance{padding-inline:0}.mapc{padding-block:0;overflow:hidden;display:flex;flex-direction:column}
+#map{position:relative;aspect-ratio:var(--ar,.82);background:#e9ebeb;overflow:hidden;cursor:crosshair}
+#map>*{position:absolute;inset:0;width:100%;height:100%}#map>svg,#map>canvas{pointer-events:none}#gl{display:none}.zoom #gl{display:block}.zoom>#base,.zoom>#rain,.zoom>#art{display:none}.zoom{cursor:default!important}.maplibregl-ctrl-group button{width:40px!important;height:40px!important}.maplibregl-ctrl-attrib{font-size:11px}
+.mapc,.vb,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#gl button{touch-action:manipulation}
+.lay{display:flex;flex-wrap:wrap;gap:8px;padding:12px var(--m) 0}.lay[hidden]{display:none}.lay button{min-height:40px;padding:0 14px;border-radius:99px;background:var(--muted);font-size:13px;font-weight:600}.lay button[aria-pressed=true]{background:var(--dark);color:#fff}
+.tw{font:600 11px Inter,sans-serif;fill:#1d2730;paint-order:stroke;stroke:#f6f7f3;stroke-width:3.5px;stroke-opacity:.95;stroke-linejoin:round}.cw{font-weight:700;font-size:12px}
+.gr{font:600 11px Inter,sans-serif;fill:#3b4654}
+#tag{flex:1;font-weight:800;font-size:19px;line-height:1.25;color:var(--ink)}#tag small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.bar{display:flex;gap:14px;align-items:center;padding:14px var(--m) 6px;min-height:78px}#play{width:48px;height:48px;flex:none;border-radius:50%;background:var(--dark);color:#fff;font-size:0}#play svg{width:18px;fill:#fff;vertical-align:middle}
+.time{padding:0 var(--m)}#t{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;background:none;margin:0;cursor:pointer}
+#t::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--tr,#D1D5DB)}#t::-moz-range-track{height:8px;border-radius:4px;background:var(--tr,#D1D5DB)}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#183f69;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}#t::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#183f69;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#ax{display:block;width:100%;height:58px}
+.leg{padding:10px var(--m) 20px;font-size:13px;color:var(--body)}.leg b{display:block;margin-bottom:8px;color:var(--ink)}.leg .rw{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px;font-weight:600;color:var(--ink)}.leg .sw{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:13px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.leg .nu{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-left:54px;font-size:12px}
+.vote{padding-block:20px}.vb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.vb button{min-height:52px;border-radius:14px;background:var(--muted);font-weight:600;font-size:14px;padding:4px;line-height:1.2}.vb button[aria-pressed=true]{background:var(--dark);color:#fff}.vb button:disabled{opacity:.55}#vs{margin-top:10px;font-size:14px}
+.glance{padding:24px 0 20px;overflow:hidden}.pad{padding-inline:var(--m)}
+.gh{display:flex;align-items:center;justify-content:space-between;margin-top:16px}.gh p{display:flex;align-items:baseline;gap:10px}#gt{font-size:36px;line-height:42px;font-weight:700;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums}#gd{font-size:17px;font-weight:500;color:#4b5563;white-space:nowrap}
+#gc{display:block;width:100%;height:54px;margin-top:14px;touch-action:pan-y;cursor:grab}
+#gw{position:relative;height:190px}#gr{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:grab}#gc:active,#gr:active{cursor:grabbing}#gc,#gw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#gi{position:absolute;left:0;top:0;display:block;overflow:visible;will-change:transform}
+#gl2{position:absolute;top:1px;width:69px;height:162px;left:var(--m);background:#fff;pointer-events:none;box-shadow:-1px 0 0 #aab2bc,1px 0 0 #aab2bc}#gl2 svg{position:absolute;inset:0;overflow:visible}
+#gb{margin:-10px -8px;padding:10px 8px;background:none;font-size:14px;font-weight:600;color:#2f6fb5}
+#gv{display:grid;gap:12px;margin-top:16px}#gv>div{display:grid;grid-template-columns:81px minmax(0,1fr) auto;gap:14px;align-items:center}#gv b{display:block;font-size:14px;line-height:18px;font-weight:600;color:var(--ink)}#gv span{display:flex;gap:6px;align-items:center;min-height:18px;font-size:13px;line-height:18px;color:#4b5563}#gv strong{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(min-width:900px){#gv{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 48px}}
+@media(max-width:380px){#gv span{min-height:36px;align-items:flex-start}#gv>div{gap:10px}}
+
+@media(min-width:900px){:root{--m:24px}.glance{grid-column:1/-1;order:3}}
+@media(max-width:899px){main{padding:0 0 32px;gap:10px}.hero,.two{gap:10px!important}main .card{border-radius:0;box-shadow:none;padding-inline:var(--m)}main .glance,main .mapc{padding-inline:0}footer{padding:14px var(--m) 0}.mapc{order:1}#vote{order:3}.side>:last-child{order:4}}
+
+.mw{position:relative}#tag{position:absolute;right:12px;top:12px;max-width:min(230px,56%);padding:7px 11px;border-radius:9px;background:rgba(255,255,255,.92);font-size:13px;font-weight:600;line-height:17px;color:var(--ink);pointer-events:none}#tag small{font-size:12px;line-height:16px}
+#combo .gh{margin:0;padding-block:14px 12px}#combo .gh p{align-items:center;min-width:0}#combo .gh #gd{white-space:nowrap}@media(max-width:430px){#combo .gh #gd{font-size:15px}#combo .gh #gt{font-size:34px}}#play{width:42px;height:42px;margin-right:2px}#gc{margin-top:0;padding-top:0;height:62px}#combo .lay{padding-bottom:20px}#gv{padding-bottom:6px}#combo #glance .pad{padding-block:4px 0}
+.mw{border-bottom:1px solid #d5d9df}
+@media(max-width:899px){#map.zoom{aspect-ratio:auto;height:clamp(280px,calc(100svh - 336px),476px)}.mapc{order:1!important}}
+</style>
+<header><strong>Irish rain odds <span style="font-weight:500;color:var(--soft)">experiment</span></strong>
+<form id="f" autocomplete="off"><input id="q" type="search" placeholder="Search a town" aria-label="Search for a place in Ireland"><button type="button" id="loc">Use my location</button><div id="hits"></div></form></header>
+<div id="note" role="status" hidden></div>
+<main>
+<section class="hero">
+ <div class="side">
+  <div class="card"><div id="place">Loading</div><h1 id="say">Reading the radar and the models</h1><p id="why" class="sub"></p>
+   <div id="wob"><h2 id="wh">The next hour</h2><canvas id="wc" class="ease-swell" role="img" aria-label="Chance of rain over the next hour. The line wobbles more where the forecast is less certain."></canvas><div class="read" id="wt2"></div><p class="sub" style="font-size:13px">Height is the chance of rain. Colour is how heavy it would be. The more it wobbles, the less certain the chance.</p></div>
+   <div class="nums"><div><b id="n1">–</b><span>chance of rain in the next hour</span></div><div><b id="n2">–</b><span id="n2l">chance it stays dry for three hours</span></div><div><b id="n3">–</b><span id="n3l">highest hourly chance, next 24 hours</span></div></div></div>
+  <div class="card vote" id="vote"><h2 id="vq">What is it doing there now?</h2><div class="vb"><button type="button" data-v="dry">Dry</button><button type="button" data-v="drizzle">Drizzle</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="heavy">Heavy rain</button></div><p id="vs" class="sub" role="status"></p></div>
+  <div class="card"><h2>The next two hours</h2><p class="sub">Chance that rain or drizzle is falling in each ten minutes.</p><svg id="c1" class="chart" height="251" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div></div>
+ </div>
+ <div class="card mapc" id="combo"><div class="pad gh"><p><button type="button" id="play" aria-label="Play or pause"></button><span id="gt"></span><span id="gd"></span></p><button type="button" id="gb">Back to now</button></div>
+  <div class="mw"><div id="map" role="img" aria-label="Map of Ireland with rain. Tap to choose a place."><img id="base" src="../relief.jpg" alt=""><canvas id="rain"></canvas><svg id="art"></svg><div id="gl"></div></div><div id="tag" role="status">Loading rain</div></div>
+  <div id="glance" hidden>
+  <canvas id="gc" aria-hidden="true"></canvas>
+  <div id="gw"><div id="gr" tabindex="0" role="slider" aria-label="Forecast time. Arrow keys move ten minutes, Page Up and Page Down six hours, Home returns to now." aria-valuetext=""></div><div id="gl2"></div></div>
+  <div class="pad"><div id="gv"></div></div></div>
+  <div id="old"><div class="time"><input id="t" type="range" min="0" max="1" step="any" value="0" aria-label="Map time"><svg id="ax" aria-hidden="true"></svg></div></div>
+  <div class="leg" id="leg"></div><div class="lay" id="lay" hidden><button type="button" data-l="road" aria-pressed="true">Roads</button><button type="button" data-l="county" aria-pressed="false">County lines</button><button type="button" id="fit">All Ireland</button><button type="button" id="mine">Zoom to my place</button></div></div>
+</section>
+
+<section class="card"><h2>The next 48 hours</h2><p class="sub">Each layer is the chance of at least that much rain in the hour. The dashed line is Met Éireann's own published chance.</p>
+<svg id="c2" class="chart" height="340" role="img" aria-label="Hourly chance of rain for 48 hours"></svg><div class="read" id="r2"></div>
+<div class="keys"><span><i style="background:#c3dbec"></i>Any rain or drizzle</span><span><i style="background:#74a7d0"></i>0.5 mm</span><span><i style="background:#336b9b"></i>1 mm</span><span><i style="background:#12355c"></i>2 mm or more</span><span><i style="background:#E84B3C;height:3px;vertical-align:3px"></i>Met Éireann</span></div></section>
+
+<style>
+.two{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.win{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;font-size:14px}.win select{height:44px;border:1px solid var(--grey);border-radius:12px;background:var(--muted);padding:0 10px;font-size:16px;max-width:100%}
+#wr{margin-top:12px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}#wr b{font-size:38px;font-weight:800;color:var(--ink);line-height:1}
+#days{display:grid;gap:2px;margin-top:12px}#days button{display:grid;grid-template-columns:84px minmax(0,1fr) 48px 92px;gap:10px;align-items:center;background:none;min-height:44px;padding:4px 10px;border-radius:12px;text-align:left;font-size:14px}
+#days button[aria-pressed=true]{background:var(--dark);color:#fff}#days button[aria-pressed=true] .b{background:#4a4a5e}#days .b{height:10px;border-radius:5px;background:var(--border);overflow:hidden}#days .b i{display:block;height:100%;background:var(--blue);border-radius:5px}#days b{color:inherit;text-align:right;font-variant-numeric:tabular-nums}#days span:last-child{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.dh{display:grid;grid-template-columns:84px minmax(0,1fr) 48px 92px;gap:10px;font-size:13px;color:var(--soft);padding:12px 10px 0}.dh span:nth-child(2){grid-column:2/4}.dh span:last-child{text-align:right}
+.sk{display:grid;gap:9px;margin-top:16px}.sk div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 34px 56px;gap:10px;align-items:center;font-size:14px}.sk .h{font-size:13px;color:var(--soft)}.sk .h b{font-weight:400;color:var(--soft)}.sk i{display:block;height:12px;border-radius:6px;background:var(--blue)}.sk b{color:var(--ink);text-align:right}.sk.one div{grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px}@media(max-width:600px){.sk div{grid-template-columns:minmax(0,104px) minmax(0,1fr) 30px 58px}.sk.one div{grid-template-columns:minmax(0,118px) minmax(0,1fr) 44px}}
+footer{font-size:13px;color:var(--soft);max-width:90ch;padding:4px 4px 0}footer p+p{margin-top:8px}a{color:var(--deep)}
+</style>
+<section class="two">
+ <div class="card"><h2>Will it stay dry?</h2><p class="sub">Chance of no rain at all from now until each time. Hours are not independent, so this comes from 3,000 simulated versions of the next two days.</p><svg id="c6" class="chart" height="270" role="img" aria-label="Chance of staying dry from now until each hour"></svg><div class="read" id="r6"></div>
+  <div class="win"><label for="wa">Or pick a window, from</label><select id="wa"></select><label for="wb">to</label><select id="wb"></select></div><div id="wr"></div></div>
+ <div class="card"><h2>Ten days ahead</h2><div class="dh"><span>Day</span><span>Chance of 1 mm or more</span><span>Likely range</span></div><div id="days"></div></div>
+</section>
+<section class="two">
+ <div class="card"><h2 id="exh">How much rain?</h2><p class="sub">Read up from an amount to see the chance of getting at least that much. Thin lines are the separate forecasting systems, so a wide spread means they disagree.</p><svg id="c3" class="chart" height="300" role="img" aria-label="Chance of exceeding each rainfall amount"></svg><div class="read" id="r3"></div></div>
+ <div class="card"><h2>Which forecast got it right?</h2><p class="sub">Hourly forecasts scored on whether rain or drizzle fell, at 14 Met Éireann weather sensors, 19 to 26 December 2026. 100 is perfect and 0 is no better than quoting the average chance. Each was tested on days it had not seen.</p><div class="sk one" id="sk"></div>
+ <h3>Dry spells</h3><p class="sub">Score for the chance of a fully dry spell. Treating each hour as independent, the usual shortcut, fails as the spell gets longer.</p><div class="sk" id="wk"></div></div>
+</section>
+<section class="two">
+ <div class="card"><h2>Radar helps for about 40 minutes</h2><p class="sub">Score for the chance of rain in a ten-minute slot, by how far ahead, at five sensors within reach of the Dublin radar. Radar alone scores below the models because it misses drizzle.</p><svg id="c4" class="chart" height="270" role="img" aria-label="Score by lead time for radar, models and both"></svg>
+ <div class="keys"><span><i style="background:#1C1C2C"></i>Radar and models together</span><span><i style="background:#7B9BB5"></i>Models only</span><span><i style="background:#E84B3C"></i>Radar only</span></div>
+ <h3>Radar misses drizzle</h3><p class="sub">Share of rainy hours at rain gauges that radar also saw, by how much fell.</p><div class="sk one" id="ct"></div></div>
+ <div class="card"><h2>When it said 70%, did it rain 70% of the time?</h2><p class="sub">Across: the chance forecast. Up: how often the sensors recorded rain. On the dotted line is ideal.</p><svg id="c5" class="chart" height="270" role="img" aria-label="Forecast chance against how often it rained"></svg></div>
+</section>
+<footer><p><b>How it works.</b> Each hour's chance comes from one statistical model that reads seven forecasts together. It was fitted to eight days of minute-by-minute readings from Met Éireann weather sensors, which detect drizzle that radar misses. It also reads forecast low cloud, because drizzle can fall from low cloud when the models predict no rain. For the next 40 minutes it also uses live radar, tracked forward. On the map, showers after the latest scan follow the motion measured around them and change shape: small features fade at the rate they have been fading in recent scans, and rain rates are kept in line with the latest scan. Where the forecast air is cold enough (a wet-bulb temperature below about 1.2°C for sleet and 0.2°C for snow) the colour changes, and it turns amber where the Met Office 2 km model expects hail. Dry-spell odds come from simulating the next two days 3,000 times, with wet and dry hours clustering the way the sensors show they do. Forecasts more than a day ahead are pulled towards the average, because older forecasts were measurably less reliable. An hour counts as rainy if a sensor would detect at least five minutes of rain or drizzle. If you report what you see, the next couple of hours are updated using how closely ten-minute spells followed each other at the sensors. Reports are stored without a name, with the location rounded to about 1 km and a random device number. Eight days is a short record and it was mostly mild, drizzly weather, so the scores will move as more data comes in.</p>
+<p>The wobble in the next-hour chart recalculates the chance for showers moving up to 20% faster or slower, or veering to either side, combined with each model's own opinion. The spread of those answers sets how far the line moves. Satellite images were tested on the same sensors and added less than one point, so they are not used directly. WeatherNext 3 already uses them.</p>
+<p>In the week chart, bars are two-hour totals, and the figures under the needle are for one hour of rain and sunshine and for that minute of wind and temperature. Forecasts are hourly for about two days, then three to six hours apart, so times in between are a smooth estimate. Rain amounts average all the models and Met Éireann's forecast, and the chance is this page's own. Wind and temperature are Met Éireann's forecast. Past hours are readings from the nearest Met Éireann station within 65 km, or model estimates where there is none. Sunshine is always a model estimate.</p>
+<p>Icons are from <a href="https://phosphoricons.com">Phosphor</a> (MIT licence).</p>
+<p id="src"></p>
+<p>Radar, sensors and forecast: <a href="https://www.met.ie">Met Éireann</a> (CC BY 4.0, processed here; Met Éireann accepts no liability for errors). Models: Google WeatherNext 2 and 3, ECMWF, UK Met Office, KNMI, DWD and NOAA through <a href="https://open-meteo.com">Open-Meteo</a> (free tier, non-commercial use). Live radar tiles: <a href="https://www.rainviewer.com">RainViewer</a>. Map: <a href="https://openfreemap.org">OpenFreeMap</a>, OpenMapTiles and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. County lines when zoomed out: Natural Earth. For official warnings, use <a href="https://www.met.ie/warnings">met.ie</a>.</p></footer>
+</main>
+<script id="evo" type="text/plain">
+/* evolving radar. Local motion comes from matching patches between scans, so showers can bend, spread and split.
+   Beyond the latest scan, each size of feature fades at the rate it has been losing its shape (the S-PROG method), then the rain rates are matched back to the latest scan */
+const box=(A,w,h,r)=>{const T=new Float32Array(w*h),O=new Float32Array(w*h),S=new Float64Array(w),k=1/(2*r+1);
+ for(let y=0;y<h;y++){const q=y*w,e=q+w-1;let s=A[q]*(r+1);for(let x=1;x<=r;x++)s+=A[x<w?q+x:e];for(let x=0;x<w;x++){T[q+x]=s*k;s+=A[x+r+1<w?q+x+r+1:e]-A[x-r>0?q+x-r:q]}}
+ for(let x=0;x<w;x++)S[x]=T[x]*(r+1);for(let y=1;y<=r;y++){const q=(y<h?y:h-1)*w;for(let x=0;x<w;x++)S[x]+=T[q+x]}
+ for(let y=0;y<h;y++){const q=y*w,a=(y+r+1<h?y+r+1:h-1)*w,b=(y-r>0?y-r:0)*w;for(let x=0;x<w;x++){O[q+x]=S[x]*k;S[x]+=T[a+x]-T[b+x]}}return O};
+const blur=(A,w,h,s)=>{const r=Math.max(1,Math.round((Math.sqrt(4*s*s+1)-1)/2));return box(box(box(A,w,h,r),w,h,r),w,h,r)};
+const samp=(F,w,h,x,y)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=w-1||j>=h-1)return 0;const q=j*w+i,u=x-i,v=y-j;return(F[q]*(1-u)+F[q+1]*u)*(1-v)+(F[q+w]*(1-u)+F[q+w+1]*u)*v};
+function flowOf(A,B,w,h,g){const cw=w>>1,ch=h>>1,half=F=>{const o=new Float32Array(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const q=2*y*w+2*x;o[y*cw+x]=(F[q]+F[q+1]+F[q+w]+F[q+w+1])/4}return o},a=half(A),b=half(B);let G=null;
+ for(const[S,R,K]of[[12,14,4],[6,7,2]]){const nx=Math.ceil(cw/S)+1,ny=Math.ceil(ch/S)+1,U=new Float32Array(nx*ny),V=new Float32Array(nx*ny),C=new Float32Array(nx*ny);
+  for(let n=0;n<nx*ny;n++){const cx=(n%nx)*S,cy=(n/nx|0)*S,p0=G?G.at(cx,cy):[g[0]/2,g[1]/2],bu=Math.round(p0[0]),bv=Math.round(p0[1]);U[n]=p0[0];V[n]=p0[1];const x0=Math.max(0,cx-R),x1=Math.min(cw,cx+R+1),y0=Math.max(0,cy-R),y1=Math.min(ch,cy+R+1);let e=0;for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x++)e+=a[y*cw+x];if(e<R*1.5)continue;
+   const m={};let best=-9,bi=0,bj=0;const sc=(i,j)=>{let ab=0,aa=0,bb=0;for(let y=y0;y<y1;y+=2){const yy=y+j;if(yy<0||yy>=ch)continue;for(let x=x0;x<x1;x++){const xx=x+i;if(xx<0||xx>=cw)continue;const p=a[y*cw+x],q=b[yy*cw+xx];ab+=p*q;aa+=p*p;bb+=q*q}}return aa&&bb?ab/Math.sqrt(aa*bb):0};
+   for(let j=bv-K;j<=bv+K;j++)for(let i=bu-K;i<=bu+K;i++){const s=m[i+','+j]=sc(i,j)-.006*((i-p0[0])**2+(j-p0[1])**2);if(s>best){best=s;bi=i;bj=j}}
+   if(best<.35)continue;const sub=(l,r)=>{const d=l-2*best+r;return l==null||r==null||!d?0:Math.max(-.5,Math.min(.5,.5*(l-r)/d))};U[n]=bi+sub(m[(bi-1)+','+bj],m[(bi+1)+','+bj]);V[n]=bj+sub(m[bi+','+(bj-1)],m[bi+','+(bj+1)]);C[n]=best*Math.min(1,e/(R*12))}
+  const u=new Float32Array(nx*ny),v=new Float32Array(nx*ny);for(let n=0;n<nx*ny;n++){const x=n%nx,y=n/nx|0;const p=G?G.at(x*S,y*S):[g[0]/2,g[1]/2];let s=.25,a1=p[0]*.25,b1=p[1]*.25;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=nx||Y>=ny)continue;const q=Y*nx+X,k=C[q]*Math.exp(-(i*i+j*j)/(2*1.4*1.4));s+=k;a1+=k*U[q];b1+=k*V[q]}u[n]=a1/s;v[n]=b1/s}
+  G={at:(X,Y)=>[samp2(u,nx,ny,X/S,Y/S),samp2(v,nx,ny,X/S,Y/S)]}}
+ const X=new Float32Array(w*h),Y=new Float32Array(w*h);for(let y=0;y<h;y+=1)for(let x=0;x<w;x++){if(x%4===0&&y%4===0){const p=G.at(x/2,y/2);for(let j=y;j<Math.min(h,y+4);j++)for(let i=x;i<Math.min(w,x+4);i++){X[j*w+i]=p[0]*2;Y[j*w+i]=p[1]*2}}}
+ return{u:box(X,w,h,3),v:box(Y,w,h,3)}}
+const samp2=(F,w,h,x,y)=>{x=Math.max(0,Math.min(w-1.001,x));y=Math.max(0,Math.min(h-1.001,y));return samp(F,w,h,x,y)};
+const warp=(F,X,Y,w,h)=>{const o=new Float32Array(w*h);for(let y=0,n=0;y<h;y++)for(let x=0;x<w;x++,n++)o[n]=samp(F,w,h,x-X[n],y-Y[n]);return o};
+const SIG=[2,4,8,16,32],bands=(F,w,h)=>{const g=SIG.map(s=>blur(F,w,h,s)),o=[];let p=F;for(const q of g){const d=new Float32Array(F.length);for(let i=0;i<d.length;i++)d[i]=p[i]-q[i];o.push(d);p=q}o.push(p);return o};
+function evolve(L,w,h,steps,g,opt={}){const N=L.length,P=[];for(let k=Math.max(1,N-3);k<N;k++)P.push(flowOf(L[k-1],L[k],w,h,g));const u=new Float32Array(w*h),v=new Float32Array(w*h);for(let i=0;i<u.length;i++){for(const p of P){u[i]+=p.u[i]/P.length;v[i]+=p.v[i]/P.length}}
+ const now=L[N-1],B=bands(now,w,h),rho=B.map(()=>0);let c=0;for(let k=Math.max(1,N-2);k<N;k++){const f=P[k-N+P.length],a=bands(warp(L[k-1],f.u,f.v,w,h),w,h),b=k===N-1?B:bands(L[k],w,h);c++;a.forEach((A,q)=>{let ab=0,aa=0,bb=0;for(let i=0;i<A.length;i++){ab+=A[i]*b[q][i];aa+=A[i]*A[i];bb+=b[q][i]*b[q][i]}rho[q]+=aa&&bb?Math.max(0,ab/Math.sqrt(aa*bb)):0})}
+ for(let q=0;q<rho.length;q++)rho[q]=Math.min(.995,rho[q]/c);for(let q=1;q<rho.length;q++)rho[q]=Math.max(rho[q],rho[q-1]);
+ const BN=600,MX=6.2,hist=F=>{const H=new Float64Array(BN);for(const x of F)H[Math.max(0,Math.min(BN-1,x/MX*BN|0))]++;return H},h0=hist(now),out=[];let X=u.slice(),Y=v.slice();
+ for(let n=1;n<=steps;n++){if(n>1){const a=new Float32Array(w*h),b=new Float32Array(w*h);for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){a[i]=u[i]+samp2(X,w,h,x-u[i],y-v[i]);b[i]=v[i]+samp2(Y,w,h,x-u[i],y-v[i])}X=a;Y=b}
+  let F=now;if(!opt.rigidShape){F=new Float32Array(w*h);const k=rho.map(r=>Math.pow(r,n));for(let i=0;i<F.length;i++){let s=0;for(let q=0;q<B.length;q++)s+=B[q][i]*k[q];F[i]=s>0?s:0}
+   if(!opt.noMatch){const H=hist(F),T=new Float32Array(BN);let a=0,j=BN-1,b=h0[j];for(let i=BN-1;i>=0;i--){a+=H[i];while(b<a&&j>0){j--;b+=h0[j]}T[i]=(j+.5)/BN*MX}T[0]=0;for(let i=0;i<F.length;i++){const z=F[i]/MX*BN,q=Math.min(BN-2,z|0),t=z-q,lo=q?T[q]:0;F[i]=F[i]<=0?0:lo+(T[q+1]-lo)*t}const mx=T;}}
+  out.push(warp(F,X,Y,w,h))}
+ return{out,u,v,rho,P}}
+onmessage=e=>{const{L,w,h,g,n}=e.data,E=evolve(L,w,h,n,g),F=[];for(let k=1;k<L.length;k++)F.push(k>=L.length-E.P.length?E.P[k-L.length+E.P.length]:flowOf(L[k-1],L[k],w,h,g));postMessage({id:e.data.id,out:E.out,u:E.u,v:E.v,F})};
+</script>
+<script>
+{
+const M={"ids":["google_weathernext3_ensemble_mean","knmi_harmonie_arome_europe","ukmo_uk_deterministic_2km","dwd_icon_eu_eps_ensemble_mean","ecmwf_ifs025_ensemble_mean","google_weathernext2_ensemble_mean","gfs_global"],"st":[-2.1482,0.5998,0.2283,0.3049,0.2734,0.4547,0.3166,0.013,-0.0945,0.1589,0.1115,-0.1932,-0.2508,0.2928,0.1317],"thr":{"0.5":[-4.4539,0.6995,0.468,-0.0049,0.1993,0.2748,0.4489,0.3428,-0.3212,0.0319,0.3637,-0.3354,-0.2393,0.3084,-0.0487],"1":[-5.5077,0.4726,0.1853,0.161,0.1159,0.4027,0.4071,0.4607,0.0517,0.1126,0.4023,-0.3944,-0.3347,0.0945,-0.033],"2":[-6.8377,0.2711,0.1823,0.2059,0.1569,0.3193,0.2318,0.2442,0.1507,0.1328,0.1509,-0.0221,-0.0153,0.0378,0.0179]},"age":[-0.0811,0.8642],"slot":{"0":[-1.3467,4.7732,0.8546],"10":[-1.3877,3.8261,0.8373],"20":[-1.4068,3.07,0.8365],"30":[-1.3535,2.5356,0.8499],"40":[-1.2672,1.8359,0.8755],"50":[-1.1992,1.3616,0.8991],"60":[-1.1639,1.1249,0.9122],"70":[-1.106,0.7777,0.934],"80":[-1.0432,0.3485,0.9594],"90":[-1.0278,0.2931,0.9633],"100":[-0.9994,0.0788,0.9744],"110":[-0.9928,0.04,0.9746]},"mo":[-0.9913,0.9829],"w60":[-0.4349,2.7087,1.5959,1.1206],"cop":[0.1134,0.5504],"g3":[-2.0839,0.7808,0.4118,0.3655,0.3491,0.4936,0.3418],"one":{"google_weathernext3_ensemble_mean":[-2.0919,1.6792,0.5528],"knmi_harmonie_arome_europe":[-1.5983,0.9108,1.4409],"ukmo_uk_deterministic_2km":[-1.6443,0.97,1.3596],"dwd_icon_eu_eps_ensemble_mean":[-1.293,0.8937,1.0272],"ecmwf_ifs025_ensemble_mean":[-2.3323,0.8643,1.3069],"google_weathernext2_ensemble_mean":[-1.9615,0.4948,1.4865],"gfs_global":[-1.51,0.7391,1.1771]},"skill":{"google_weathernext3_ensemble_mean":0.425,"knmi_harmonie_arome_europe":0.374,"ukmo_uk_deterministic_2km":0.385,"dwd_icon_eu_eps_ensemble_mean":0.305,"ecmwf_ifs025_ensemble_mean":0.374,"google_weathernext2_ensemble_mean":0.302,"gfs_global":0.335,"blend":0.466,"old":0.377},"sk":[[0.0,0.384,0.509,0.566],[10.0,0.387,0.507,0.552],[20.0,0.37,0.505,0.531],[30.0,0.352,0.503,0.516],[40.0,0.336,0.5,0.504],[50.0,0.322,0.499,0.496],[60.0,0.311,0.497,0.49],[70.0,0.288,0.495,0.487],[80.0,0.264,0.493,0.485],[90.0,0.251,0.491,0.484],[100.0,0.237,0.489,0.483],[110.0,0.227,0.488,0.482]],"win":[[3.0,0.494,0.455],[6.0,0.478,0.36],[12.0,0.426,0.173],[24.0,0.259,0.006]],"rel":[[0.043,0.032],[0.153,0.13],[0.245,0.274],[0.351,0.367],[0.45,0.467],[0.545,0.587],[0.651,0.589],[0.751,0.744],[0.852,0.844],[0.964,0.97]],"catch":[["0.1 mm",0.15],["0.2 to 0.4 mm",0.24],["0.5 to 0.9 mm",0.53],["1 mm or more",0.82]],"dry":[0,1,-1.5895,0.6363,1.5384],"rho":[[0,0.995],[10,0.84],[20,0.57],[30,0.45],[60,0.33],[90,0.24],[120,0.18],[180,0.15],[240,0.12],[360,0.12]]};
+const $=i=>document.getElementById(i),G={W:-11.2,E:-5.0,S:51.15,N:55.65};
+const merc=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2,MX=lo=>(lo+180)/360;
+const MW=1400,my0=merc(G.N),my1=merc(G.S),mx0=MX(G.W),mx1=MX(G.E),MH=MW*(my1-my0)/(mx1-mx0);
+const P=(la,lo)=>[(MX(lo)-mx0)/(mx1-mx0)*MW,(merc(la)-my0)/(my1-my0)*MH];
+const inv=(x,y)=>[Math.atan(Math.sinh(Math.PI*(1-2*(my0+y/MH*(my1-my0)))))*180/Math.PI,(mx0+x/MW*(mx1-mx0))*360-180];
+$('map').style.setProperty('--ar',MW/MH);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),pc=p=>p==null?'–':p<.01?'<1%':p>.99?'>99%':Math.round(p*100)+'%';
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sig=x=>1/(1+Math.exp(-x));
+const terp=(x,xs,ys)=>{if(x<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(x<=xs[i])return ys[i-1]+(ys[i]-ys[i-1])*(x-xs[i-1])/(xs[i]-xs[i-1]);return ys.at(-1)};
+const hm=t=>new Date(t*1e3).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Europe/Dublin'}),dn=(t,l='short')=>new Date(t*1e3).toLocaleDateString('en-IE',{weekday:l,timeZone:'Europe/Dublin'}),dk=t=>new Date(t*1e3).toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'});
+
+/* data access: live first, saved copy if the page is not allowed out */
+let SNAP=null,now=Date.now()/1e3,here={n:'Newbridge, Co. Kildare',la:53.1819,lo:-6.7967};
+try{const s=JSON.parse(localStorage.getItem('rain-place'));if(s&&s.la)here=s}catch(e){}
+const raw=async(u,k)=>{const c=new AbortController(),z=setTimeout(()=>c.abort(),25e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return k==='blob'?await r.blob():k==='text'?await r.text():await r.json()}finally{clearTimeout(z)}};
+const get=async(u,k)=>{if(!SNAP)return raw(u,k);const v=SNAP.res[u];if(v==null)throw Error('not saved');return k==='blob'?(b=>new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/png'}))(v):v};
+const RV='https://api.rainviewer.com/public/weather-maps.json';
+const MEAN=['google_weathernext3_ensemble_mean','dwd_icon_eu_eps_ensemble_mean','ecmwf_ifs025_ensemble_mean','google_weathernext2_ensemble_mean'],DET=['knmi_harmonie_arome_europe','ukmo_uk_deterministic_2km','gfs_global'];
+const MEM=['ecmwf_ifs025_ensemble','google_weathernext2_ensemble','icon_eu_eps','ukmo_global_ensemble_20km','ecmwf_aifs025_ensemble'];
+const NAME={google_weathernext3_ensemble_mean:'WeatherNext 3',knmi_harmonie_arome_europe:'KNMI Harmonie',ukmo_uk_deterministic_2km:'UK Met Office 2 km',dwd_icon_eu_eps_ensemble_mean:'DWD ICON ensemble',ecmwf_ifs025_ensemble_mean:'ECMWF ensemble',google_weathernext2_ensemble_mean:'WeatherNext 2',gfs_global:'NOAA GFS',blend:'This page',old:'Previous version',ecmwf_ifs025_ensemble:'ECMWF',google_weathernext2_ensemble:'WeatherNext 2',icon_eu_eps:'DWD ICON',ukmo_global_ensemble_20km:'UK Met Office',ecmwf_aifs025_ensemble:'ECMWF AI'};
+const FC='https://api.open-meteo.com/v1/forecast?',EN='https://ensemble-api.open-meteo.com/v1/ensemble?',Q='&timeformat=unixtime&hourly=precipitation';
+const at=p=>`latitude=${p.la.toFixed(3)}&longitude=${p.lo.toFixed(3)}`;
+const URLS=p=>({det:FC+at(p)+Q+',cloud_cover_low&forecast_days=3&models='+DET,mean:EN+at(p)+Q+'&forecast_days=10&models='+MEAN,mem:EN+at(p)+Q+'&forecast_days=10&models='+MEM,met:`https://openaccess.pf.api.met.ie/metno-wdb2ts/locationforecast?lat=${p.la.toFixed(3)};long=${p.lo.toFixed(3)}`});
+const NX=9,NY=9,GP=[...Array(NX*NY)].map((_,i)=>[55.5-(i/NX|0)*.525,-10.9+(i%NX)*.72]);
+const gq=`latitude=${GP.map(p=>p[0].toFixed(3))}&longitude=${GP.map(p=>p[1].toFixed(3))}`+Q+'&forecast_days=3&models=';
+const GRID=[EN+gq.replace('forecast_days=3','forecast_days=10')+MEAN[0],FC+gq.replace('hourly=precipitation','hourly=precipitation,temperature_2m,relative_humidity_2m,hail')+DET.slice(0,2)];
+
+/* the joint model: one logistic regression over every forecast's rain amount in the hour and in the hours either side */
+const g=v=>v==null?null:Math.log1p(10*v);
+function feats(S,ids,t,min=3){const f=ids.map(m=>{const s=S[m];if(!s)return null;const i=(t-s.t0)/3600,a=g(s.a[i]);if(a==null)return null;const l=g(s.a[i-1])??a,r=g(s.a[i+1])??a;return[a,(l+r)/2]}),ok=f.filter(Boolean);
+ if(ok.length<min)return null;const mu=[0,1].map(k=>ok.reduce((a,b)=>a+b[k],0)/ok.length);return f.map(x=>x||mu)}
+const lin=(c,f)=>f.reduce((z,x,i)=>z+c[1+2*i]*x[0]+c[2+2*i]*x[1],c[0]);
+const aged=(z,lead)=>{const w=clamp((lead-12)/24,0,1);return z*(1-w)+(M.age[0]+M.age[1]*z)*w};
+function series(j,ms,v='precipitation'){const o={};if(!j)return o;for(const m of ms){const a=j.hourly[v+'_'+m]||(ms.length===1&&j.hourly.precipitation);if(a&&a.some(v=>v!=null))o[m]={t0:j.hourly.time[0],a}}return o}
+function members(j){const o={};if(!j)return o;for(const k in j.hourly){const m=MEM.find(m=>k.endsWith('_'+m));if(m)(o[m]=o[m]||[]).push(j.hourly[k])}return{t0:j.hourly.time[0],o}}
+function parseMet(x){if(!x)return null;const o={};for(const e of new DOMParser().parseFromString(x,'text/xml').getElementsByTagName('time')){const r=e.getElementsByTagName('precipitation')[0];if(!r)continue;const a=Date.parse(e.getAttribute('from'))/1e3,b=Date.parse(e.getAttribute('to'))/1e3;if(b-a===3600)o[b]={mm:+r.getAttribute('value'),p:r.getAttribute('probability')==null?null:+r.getAttribute('probability')/100}}return o}
+let D=null;const TH=['0.5','1','2'];
+function blend(D){const h0=Math.floor(now/3600)*3600,H=[];
+ for(let k=1;k<=54;k++){const t=h0+k*3600,lead=(t-now)/3600,f=feats(D.s,M.ids,t),row={t:t-3600,p:[null,null,null,null],each:{},z:null};
+  if(f){const ad=Math.max(...f.map(x=>Math.max(x[0],x[1])))<Math.log1p(.5)?1:0,cl=DET.map(m=>D.c[m]?.a[(t-D.c[m].t0)/3600]).filter(v=>v!=null),lc=cl.length?cl.reduce((a,b)=>a+b)/cl.length/100:.6;
+   row.z=aged(M.dry[0]+M.dry[1]*lin(M.st,f)+M.dry[2]*ad+M.dry[3]*lc+M.dry[4]*ad*lc,lead);row.p[0]=sig(row.z);TH.forEach((th,q)=>row.p[q+1]=Math.min(row.p[q],sig(aged(lin(M.thr[th],f),lead))));
+   M.ids.forEach((m,i)=>{if(D.s[m]&&g(D.s[m].a[(t-D.s[m].t0)/3600])!=null)row.each[m]=sig(aged(lin(M.one[m],[f[i]]),lead))})}
+  if(lead>40&&D.mem.o)[.1,.5,1,2].forEach((th,q)=>{const fr=frac(D.mem,t,th);if(fr!=null){const w=clamp((lead-40)/30,0,1),v=row.p[q]==null?fr:row.p[q]*(1-w)+fr*w;row.p[q]=q?Math.min(v,row.p[q-1]??1):v}});
+  row.met=D.met?.[t]?.p??null;H.push(row)}
+ return H}
+const frac=(Mm,t,th)=>{let a=0,n=0;for(const m in Mm.o){const i=(t-Mm.t0)/3600,v=Mm.o[m].map(s=>s[i]).filter(v=>v!=null);if(v.length>2){a+=v.filter(x=>x>=th).length/v.length;n++}}return n?a/n:null};
+function daily(Mm){const d={},out=[];if(!Mm.o)return out;const any=Object.values(Mm.o)[0];if(!any)return out;
+ for(let i=0;i<any[0].length;i++){const t=Mm.t0+i*3600-3600;if(t<Math.floor(now/3600)*3600)continue;(d[dk(t)]=d[dk(t)]||{t,ix:[]}).ix.push(i)}
+ for(const k in d){const sys={};for(const m in Mm.o){const v=Mm.o[m].map(s=>{let q=0;for(const i of d[k].ix){if(s[i]==null)return null;q+=s[i]}return q}).filter(x=>x!=null);if(v.length>2)sys[m]=v}
+  const n=Object.keys(sys).length;if(!n||(out.length&&d[k].ix.length<20))continue;const all=[];for(const m in sys)for(const v of sys[m])all.push([v,1/n/sys[m].length]);all.sort((a,b)=>a[0]-b[0]);
+  const qt=q=>{let c=0;for(const[v,w]of all){c+=w;if(c>=q-1e-9)return v}return all.at(-1)[0]};
+  out.push({t:d[k].t,sys,p:x=>all.reduce((a,[v,w])=>a+(v>=x-1e-9?w:0),0),lo:qt(.1),mid:qt(.5),hi:qt(.9)})}
+ return out.slice(0,10)}
+
+/* dry spells: a Gaussian copula. Each hour keeps its own chance, and a shared factor plus an hour-to-hour memory make wet and dry hours cluster */
+const qn=p=>{const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239],b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],c=[-.007784894002430293,-.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],d=[.007784695709041462,.3224671290700398,2.445134137142996,3.754408661907416];
+ if(p<.02425){const q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+ if(p>.97575)return-qn(1-p);const q=p-.5,r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)};
+function paths(mg){const N=3000,K=mg.length,[w,ph]=M.cop,a=mg.map(p=>qn(clamp(p,.002,.998))),W=new Uint8Array(N*K),sw=Math.sqrt(w),s1=Math.sqrt(1-w),sp=Math.sqrt(1-ph*ph);let s=20261226;
+ const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.283185307179586*rnd());
+ for(let i=0;i<N;i++){const C=gs();let A=gs();for(let j=0;j<K;j++){A=ph*A+sp*gs();W[i*K+j]=sw*C+s1*A<a[j]?1:0}}return{N,K,W}}
+const dryP=(S,a,b)=>{if(!S||b<=a)return null;let c=0;for(let i=0;i<S.N;i++){let d=1;for(let j=a;j<b;j++)if(S.W[i*S.K+j]){d=0;break}c+=d}return c/S.N};
+
+/* radar: tiles at zoom 6 (3x3, 512px) reduced to a 768 field */
+const RN=768,RX=29/64,RY=19/64,RS=3/64,CLS=[[0x88ddee,.35],[0x00a3e0,.8],[0x0077aa,1.6],[0x005588,3],[0xffee00,6],[0xffaa00,12],[0xff4400,24],[0xc10000,50]].map(([c,v])=>[c>>16,c>>8&255,c&255,v]);
+const rp=(la,lo)=>[(MX(lo)-RX)/RS*RN,(merc(la)-RY)/RS*RN],kmpx=la=>40075*Math.cos(la*Math.PI/180)*RS/RN;
+async function field(host,fr){const c=document.createElement('canvas');c.width=c.height=RN;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;
+ await Promise.all([...Array(9)].map(async(_,i)=>{const b=await get(`${host}${fr.path}/512/6/${29+i%3}/${19+(i/3|0)}/2/0_0.png`,'blob');const u=URL.createObjectURL(b),im=new Image;im.src=u;await im.decode();x.drawImage(im,i%3*256,(i/3|0)*256,256,256);URL.revokeObjectURL(u)}));
+ const d=x.getImageData(0,0,RN,RN),a=d.data,F=new Float32Array(RN*RN);
+ for(let i=0;i<F.length;i++){const k=i*4;if(a[k+3]<128)continue;let v=.15;if(a[k+3]>250){let bd=1e9;for(const q of CLS){const e=(a[k]-q[0])**2+(a[k+1]-q[1])**2+(a[k+2]-q[2])**2;if(e<bd){bd=e;v=q[3]}}}F[i]=v}
+ const B=new Float32Array(F.length);for(let y=1;y<RN-1;y++)for(let i=y*RN+1,e=i+RN-2;i<e;i++)B[i]=(Math.log1p(F[i]*8)*4+Math.log1p(F[i-1]*8)+Math.log1p(F[i+1]*8)+Math.log1p(F[i-RN]*8)+Math.log1p(F[i+RN]*8))/8;return{t:fr.time,F,B}}
+const INK=[[0.2,'#c3dbec','0.2'],[0.5,'#9cc3e1','0.5'],[1.2,'#74a7d0','1.2'],[2.5,'#4f89b9','2.5'],[5,'#336b9b','5'],[10,'#1f4f7d','10'],[20,'#12355c','20']];
+/* colour changes only when it is not rain: sleet, snow, hail */
+const KIND={sleet:['#f4dfe6', '#eac8d3', '#dfb0c0', '#d296ac', '#c47d97', '#b06480', '#9c4a69'],snow:['#fbf9fd', '#f1eaf8', '#e0d4ef', '#c9b6e0', '#ac91cd', '#8e6eb8', '#6f4c9f'],hail:['#fbe3ad', '#f7d081', '#f3bd55', '#e6a438', '#d98a1c', '#be7314', '#a35c0c']},STEPA=.93,ODDA=.72;
+/* the wobble uses the same blues, blended, and starts a little darker so drizzle still shows on white */
+const WINK=[[.2,'#94c2f0'],[.6,'#74a9de'],[1.2,'#4f8bc6'],[2.5,'#336fae'],[5,'#1f5590'],[10,'#174473'],[20,'#12355c']];
+/* colour tables: packed pixels, so a whole frame is one table lookup per point */
+const ALPHA={lo:.55,hi:.86};
+const pack=h=>(255<<24|parseInt(h.slice(5,7),16)<<16|parseInt(h.slice(3,5),16)<<8|parseInt(h.slice(1,3),16))>>>0,LN=1024,LM=6.2,LIFT=.3;
+const RL=new Uint32Array(LN+1),sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},grad=(L,f,v,al)=>{const h=q=>[1,3,5].map(i=>parseInt(q[1].slice(i,i+2),16));let c=h(L[0]);for(let i=1;i<L.length;i++){const t=Math.min(1,Math.max(0,(v-f(L[i-1][0]))/(f(L[i][0])-f(L[i-1][0])))),d=h(L[i]);c=c.map((x,k)=>x+(d[k]-x)*t)}return((Math.round(al*255)<<24)|(Math.round(c[2])<<16)|(Math.round(c[1])<<8)|Math.round(c[0]))>>>0};for(let i=0;i<=LN;i++){const v=i/LN*LM;RL[i]=grad(WINK,x=>Math.log1p(x*8),v,sstep(Math.log1p(.64),Math.log1p(4.4),v)*(ALPHA.lo+(ALPHA.hi-ALPHA.lo)*Math.min(1,v/4.4)))}
+function motion(R,la,lo){const n=R.length;if(n<4)return[0,0,0];const q=4,W=RN/q,small=F=>{const o=new Float32Array(W*W);for(let y=0;y<RN;y++)for(let x=0;x<RN;x++){const v=F[y*RN+x];if(v)o[(y/q|0)*W+(x/q|0)]+=Math.log1p(v*5)}return o};
+ const S=R.slice(-5).map(r=>small(r.F)),est=(h)=>{const[cx,cy]=rp(la,lo).map(v=>v/q);const vs=[];
+  for(let j=3;j<S.length;j++){const A=S[j-3],B=S[j];let best=[-1,0,0],mp={};const x0=clamp(cx-h,12,W-12)|0,x1=clamp(cx+h,12,W-12)|0,y0=clamp(cy-h,12,W-12)|0,y1=clamp(cy+h,12,W-12)|0;
+   const sc=(u,v)=>{let ab=0,aa=0,bb=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const a=A[y*W+x],b=B[(y+v)*W+x+u];ab+=a*b;aa+=a*a;bb+=b*b}return aa&&bb?ab/Math.sqrt(aa*bb):-1};
+   for(let v=-11;v<=11;v++)for(let u=-11;u<=11;u++){const s=mp[u+','+v]=sc(u,v);if(s>best[0])best=[s,u,v]}
+   if(best[0]<.25)continue;const[s,u,v]=best,sub=(a,b)=>{const d=a-2*s+b;return a==null||b==null||!d?0:clamp(.5*(a-b)/d,-.5,.5)};vs.push([(u+sub(mp[(u-1)+','+v],mp[(u+1)+','+v]))*q/3,(v+sub(mp[u+','+(v-1)],mp[u+','+(v+1)]))*q/3,s])}
+  return vs};
+ let v=est(38);if(!v.length)v=est(75);if(!v.length)return[0,0,0];const md=k=>v.map(a=>a[k]).sort((a,b)=>a-b)[v.length>>1];return[md(0),md(1),md(2)]}
+/* next two hours: tracked radar and the joint model, combined with weights fitted to minute-by-minute sensors at each lead time */
+const SL=Object.entries(M.slot).map(([k,v])=>[+k,...v]).sort((a,b)=>a[0]-b[0]),slot=(m,j)=>terp(m,SL.map(s=>s[0]),SL.map(s=>s[j]));
+function nowcast(R,u,H){const out=[],base=Math.ceil(now/600)*600,L=R?.at(-1),[cx,cy]=rp(here.la,here.lo),K=kmpx(here.la);
+ for(let t=Math.floor(now/600)*600;t<=base+7200;t+=600){const tt=Math.max(t,now),h=H.find(h=>tt<h.t+3600),z=h?.z??-.85;let fr=null;
+  if(L){const m=(tt-L.t)/60,k=m/10,r=terp(m,[0,10,20,30,40,60,120],[4,6,13,18,25,34,34])/K,x=cx-u[0]*k,y=cy-u[1]*k;let n=0,w=0;
+   for(let j=Math.floor(y-r);j<=y+r;j++)for(let i=Math.floor(x-r);i<=x+r;i++){if(i<0||j<0||i>=RN||j>=RN)continue;n++;if(L.F[j*RN+i]>=.3)w++}
+   if(n){fr=Math.sqrt(w/n);out.push({t:tt,fr,lead:(tt-now)/60,p:sig(slot(m,1)+slot(m,2)*fr+slot(m,3)*z)});continue}}
+  out.push({t:tt,fr,lead:(tt-now)/60,p:sig(M.mo[0]+M.mo[1]*z)})}
+ return out.filter((a,i,l)=>!i||a.t>l[i-1].t)}
+const hourP=(N,z,a,b)=>{const s=N.filter(n=>n.fr!=null&&n.t>=a&&n.t<b).map(n=>n.fr);return s.length&&z!=null?sig(M.w60[0]+M.w60[1]*s.reduce((x,y)=>x+y)/s.length+M.w60[2]*Math.max(...s)+M.w60[3]*z):null};
+
+/* reports: what someone sees now sharpens the next couple of hours, by an amount measured on the sensors */
+const SB='https://cbrsebgvztdlhdfcjrbh.supabase.co/rest/v1/rain_votes',SK='sb_publishable_ungWWgJLKsqX1gtG9_dMoA__QOdobsi';
+let OBS=null,DEV=null;try{OBS=JSON.parse(localStorage.getItem('rain-seen'));DEV=localStorage.getItem('rain-device')}catch(e){}
+if(!DEV){DEV=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem('rain-device',DEV)}catch(e){}}
+const ncdf=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989422804*Math.exp(-x*x/2),p=d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p};
+const phi2=(a,b,r)=>{const n=40;let s=0;for(let i=0;i<n;i++){const q=r*(i+.5)/n,v=1-q*q;s+=Math.exp(-(a*a-2*q*a*b+b*b)/(2*v))/Math.sqrt(v)}return ncdf(a)*ncdf(b)+s*r/n/(2*Math.PI)};
+const seen=()=>OBS&&!SNAP&&now-OBS.t<9000&&km(OBS,here)<8?OBS:null;
+function given(p,t,min=0){const o=seen();if(!o||p==null)return p;const lag=Math.max(min,(t-o.t)/60);if(lag>200)return p;const rho=terp(lag,M.rho.map(x=>x[0]),M.rho.map(x=>x[1])),p0=clamp(o.p,.01,.99),q=clamp(p,.003,.997),j=phi2(qn(q),qn(p0),rho);return clamp(o.v!=='dry'?j/p0:(q-j)/(1-p0),.002,.998)}
+function ballot(){const o=seen(),nm=here.n.split(',')[0];$('vote').hidden=!!SNAP;$('mine').textContent=here.n==='Your location'?'Zoom to me':/^\d|^Near /.test(nm)?'Zoom to this spot':`Zoom to ${nm}`;$('vq').textContent=`What is it doing ${here.n==='Your location'?'where you are':/^\d|^Near /.test(nm)?'at that spot':'in '+nm} now?`;for(const b of $('vote').querySelectorAll('button'))b.setAttribute('aria-pressed',!!o&&b.dataset.v===o.v);
+ $('vs').textContent=o?`${o.ok?'Saved':'Used here, but not saved to the shared record'}: ${({dry:'dry',drizzle:'drizzle',rain:'rain',heavy:'heavy rain'})[o.v]} at ${hm(o.t)}. The next two hours now take it into account.`:'Your report sharpens the next two hours and is kept, to about 1 km, for improving the forecast.'}
+$('vote').onclick=async e=>{const b=e.target.closest('button');if(!b||!D||SNAP)return;const bs=[...$('vote').querySelectorAll('button')];bs.forEach(x=>x.disabled=true);now=Date.now()/1e3;const n=D.N0?.length?near(D.N0,now,n=>n.t):null,h=D.H.find(h=>now<h.t+3600),shown=D.N?.length?near(D.N,now,n=>n.t).p:null,inp={};for(const m in D.s){const v=D.s[m].a[(h?h.t+3600-D.s[m].t0:0)/3600];if(v!=null)inp[m]=v}
+ const o={v:b.dataset.v,t:now,la:here.la,lo:here.lo,p:n?n.p:.3,ok:false};
+ try{const q=await fetch(SB,{method:'POST',headers:{apikey:SK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({seen:o.v,lat:+here.la.toFixed(2),lon:+here.lo.toFixed(2),device:DEV,p_shown:shown,p_model:h?.z==null?null:sig(h.z),radar_share:n?.fr??null,inputs:inp})});o.ok=q.ok}catch(e){}
+ OBS=o;try{localStorage.setItem('rain-seen',JSON.stringify(o))}catch(e){}bs.forEach(x=>x.disabled=false);derive();if(D.H.some(h=>h.z!=null)){words();charts()}glance(true);setF(pos)};
+
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* the wobbling hour. The chance is recalculated for showers that travel a little faster, slower or to either side, combined with each model's own opinion.
+   How far those answers spread sets how much the line moves */
+let WB=null,WP=null,WV=true;const wc=$('wc'),wx=wc.getContext('2d'),odds=q=>{q=clamp(q,.003,.997);return Math.log(q/(1-q))};
+const VAR=[[1,0],[.8,0],[1.2,0],[1,.22],[1,-.22],[.85,.16],[1.15,-.16]];
+function share(L,u,min){const K=kmpx(here.la),[a,b]=rp(here.la,here.lo),k=min/10,R=terp(min,[0,10,20,30,40,60,120],[4,6,13,18,25,34,34])/K,x=a-u[0]*k,y=b-u[1]*k;let n=0,w=0;for(let j=Math.floor(y-R);j<=y+R;j++)for(let i=Math.floor(x-R);i<=x+R;i++){if(i<0||j<0||i>=RN||j>=RN)continue;n++;if(L.F[j*RN+i]>=.3)w++}return n?Math.sqrt(w/n):0}
+function rateAt(L,t){if(!EVO||!L)return null;const k=(t-L.t)/600,n=clamp(Math.round(k),0,6),F=n&&EVO.out?EVO.out[n-1]:EVO.L.at(-1);let[x,y]=rp(here.la,here.lo);x-=CX;y-=CY;if(n&&!EVO.out){x-=(D.um?.[0]||0)*n;y-=(D.um?.[1]||0)*n}const R=5;let s=0,c=0;for(let j=Math.round(y)-R;j<=y+R;j++)for(let i=Math.round(x)-R;i<=x+R;i++){if(i<0||j<0||i>=CW||j>=CH||(i-x)**2+(j-y)**2>R*R)continue;const v=F[j*CW+i];if(v>.58){s+=v;c++}}return c?Math.expm1(s/c)/8:null}
+function hourCurve(){const L=RAD?.at(-1),N=D?.N;$('wob').hidden=!N?.length;if(!N?.length){WB=null;return}const W=[];
+ for(let m=0;m<=60;m+=5){const t=now+m*60,p=clamp(terp(t,N.map(n=>n.t),N.map(n=>n.p)),0,1),h=D.H.find(h=>t<h.t+3600),z=h?.z??-.85,e=Object.values(h?.each||{}).map(odds),mu=e.length?e.reduce((a,b)=>a+b)/e.length:0,dz=e.length?e.map(x=>(x-mu)*.6):[0],q=[];
+  if(L){const min=(t-L.t)/60;for(const[k,a]of VAR){const u=D.u||[0,0],c=Math.cos(a)*k,d=Math.sin(a)*k,f=share(L,[u[0]*c-u[1]*d,u[0]*d+u[1]*c],min);for(const o of dz)q.push(given(sig(slot(min,1)+slot(min,2)*f+slot(min,3)*(z+o)),t))}}else for(const o of dz)q.push(given(sig(M.mo[0]+M.mo[1]*(z+o)),t));
+  const av=q.reduce((a,b)=>a+b)/q.length,sd=Math.sqrt(q.reduce((a,b)=>a+(b-av)**2,0)/q.length);W.push({m,t,p,sd:clamp(sd,.004,.25),r:rateAt(L,t)})}
+ if(WB&&!still){WO=WB;WT=performance.now()}WB=W;hourSay();if(still)wobble(0)}
+const strong=r=>r==null||r<.6?'drizzle or very light':r<2.5?'light':r<10?'moderate':'heavy';
+function hourSay(){const b=WP==null?null:WB.reduce((a,c)=>Math.abs(c.m-WP)<Math.abs(a.m-WP)?c:a),pk=WB.reduce((a,c)=>c.p>a.p?c:a),lo=q=>`${pc(clamp(q.p-q.sd,0,1))} to ${pc(clamp(q.p+q.sd,0,1))}`;
+ $('wt2').innerHTML=b?`<b>${hm(b.t)}: ${pc(b.p)}</b> chance of rain, plausibly ${lo(b)}. If it rains, ${strong(b.r)}.`:pk.p<.12?`<b>Most likely dry.</b> The chance stays at ${pc(pk.p)} or below for the hour.`:`<b>Highest at ${pk.m?hm(pk.t):'the moment'}: ${pc(pk.p)}</b>, plausibly ${lo(pk)}. If it rains, ${strong(pk.r)}.`}
+let WO=null,WT=0;const bez=(q,t)=>{const f=(u,a,b)=>3*(1-u)*(1-u)*u*a+3*(1-u)*u*u*b+u*u*u;let l=0,h=1;for(let i=0;i<18;i++){const m=(l+h)/2;f(m,q[0],q[2])<t?l=m:h=m}return f((l+h)/2,q[1],q[3])},
+ MOVE=(()=>{let c,o;return()=>{if(c===wc.className)return o;c=wc.className;const g=getComputedStyle(wc),v=k=>g.getPropertyValue(k).split(',').map(Number);return o={e:v('--ease'),d:v('--move')[0],r:v('--rest')[0],l:v('--lag')[0]}}})(),
+ aim=(i,n)=>{const q=Math.sin(i*127.1+n*311.7)*43758.5453;return((q-Math.floor(q))*2-1)*1.25};
+/* each of 19 points along the hour eases from one plausible value to the next, a little after its neighbour */
+function wobble(T){const w=wc.clientWidth,h=190,d=Math.min(2,devicePixelRatio||1);if(!w)return;if(wc.width!==Math.round(w*d)){wc.width=Math.round(w*d);wc.height=h*d}wx.setTransform(d,0,0,d,0,0);wx.clearRect(0,0,w,h);if(!WB)return;
+ const X=m=>40+m/60*(w-52),Y=q=>h-40-q*(h-54),at=(m,k)=>{const i=Math.min(11,Math.floor(m/5)),f=m/5-i,g=f*f*(3-2*f);return WB[i][k]*(1-g)+WB[i+1][k]*g};
+ wx.font='12px Inter,sans-serif';wx.textAlign='right';for(const q of[0,.5,1]){wx.strokeStyle=q?'rgba(0,0,0,.07)':'rgba(0,0,0,.25)';wx.lineWidth=1;wx.beginPath();wx.moveTo(40,Y(q));wx.lineTo(w-12,Y(q));wx.stroke();wx.fillStyle='#5B6472';wx.fillText(q*100+'%',35,Y(q)+4)}
+ wx.textAlign='center';for(const m of[0,15,30,45,60]){wx.fillStyle='#5B6472';wx.textAlign=m===60?'right':'center';wx.fillText(m?hm(now+m*60):'Now',m===60?w-6:X(m),h-23)}wx.textAlign='center';wx.fillStyle='#374151';wx.font='600 12px Inter,sans-serif';wx.fillText('Time (Irish time)',(w+28)/2,h-4);
+ const G=wx.createLinearGradient(40,0,w-12,0);for(const b of WB){const v=Math.log1p((b.r??.3)*8),c=RL[Math.max(1,Math.min(LN,v/LM*LN|0))];G.addColorStop(b.m/60,`rgb(${c&255},${c>>8&255},${c>>16&255})`)}
+ const mv=MOVE(),one=mv.d+mv.r,ms=T*1e3,nw=performance.now(),b0=WO?bez([.45,.05,.55,.95],clamp((nw-WT)/900,0,1)):1;if(b0>=1)WO=null;
+ const val=(m,k)=>{const v=at(m,k);if(!WO)return v;const i=Math.min(11,Math.floor(m/5)),f=m/5-i;return(WO[i][k]*(1-f)+WO[i+1][k]*f)*(1-b0)+v*b0},Q=19,
+  pts=a=>Array.from({length:Q},(_,i)=>{const m=i/(Q-1)*60;let o=a;if(a==null){if(still)o=0;else{const t=Math.max(0,ms-i*mv.l),n=Math.floor(t/one),k=bez(mv.e,Math.min(1,(t-n*one)/mv.d)),x=aim(i,n);o=x+(aim(i,n+1)-x)*k}}return[X(m),Y(clamp(val(m,'p')+o*val(m,'sd'),0,1))]}),
+  line=q=>{for(let i=0;i<q.length-1;i++){const p0=q[i-1]||q[i],p1=q[i],p2=q[i+1],p3=q[i+2]||p2,y=v=>clamp(v,Y(1),Y(0));wx.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,y(p1[1]+(p2[1]-p0[1])/6),p2[0]-(p3[0]-p1[0])/6,y(p2[1]-(p3[1]-p1[1])/6),p2[0],p2[1])}},
+  up=pts(1.4),lo=pts(-1.4).reverse(),now_=pts(null);
+ wx.fillStyle=G;wx.globalAlpha=.2;wx.beginPath();wx.moveTo(...up[0]);line(up);wx.lineTo(...lo[0]);line(lo);wx.closePath();wx.fill();
+ wx.globalAlpha=.92;wx.beginPath();wx.moveTo(X(0),Y(0));wx.lineTo(...now_[0]);line(now_);wx.lineTo(X(60),Y(0));wx.closePath();wx.fill();wx.globalAlpha=1;
+ if(WP!=null){wx.strokeStyle='rgba(17,24,39,.4)';wx.lineWidth=1;wx.beginPath();wx.moveTo(X(WP),Y(1));wx.lineTo(X(WP),Y(0));wx.stroke()}}
+wc.onpointerdown=wc.onpointermove=e=>{if(!WB)return;const q=wc.getBoundingClientRect();WP=Math.round(clamp((e.clientX-q.left-40)/(q.width-52),0,1)*12)*5;hourSay();if(still)wobble(0)};wc.onpointerleave=()=>{WP=null;if(WB){hourSay();if(still)wobble(0)}};
+new IntersectionObserver(e=>WV=e[0].isIntersecting).observe(wc);let wl0=0;const wloop=t=>{requestAnimationFrame(wloop);if(!WV||document.hidden||t-wl0<30)return;wl0=t;wobble(t/1e3)};
+
+/* charts */
+const plots={};
+function plot(id,o){plots[id]=o;draw(id)}
+function draw(id){const o=plots[id],e=$(id);if(!o)return;const w=e.clientWidth||340,h=e.clientHeight||+e.getAttribute('height');e.setAttribute('viewBox',`0 0 ${w} ${h}`);const X=v=>42+(v-o.x[0])/(o.x[1]-o.x[0])*(w-56),Y=p=>h-46-p*(h-64);
+ let s='';for(const p of[0,.25,.5,.75,1])s+=`<line x1="42" x2="${w-14}" y1="${Y(p)}" y2="${Y(p)}" stroke="#000" stroke-opacity="${p?.06:.18}"/><text x="36" y="${Y(p)+4}" text-anchor="end" font-size="12" fill="#5B6472">${p*100}${o.raw?'':'%'}</text>`;
+ s+=o.draw(X,Y,w,h);let lx=-99;for(const[v,l]of o.ticks){const x=X(v);if(x-lx<l.length*7+10||x>w-10)continue;s+=`<text x="${Math.min(x,w-l.length*3.6-2)}" y="${h-26}" text-anchor="middle" font-size="12" fill="#5B6472">${l}</text>`;lx=x}
+ if(o.xl)s+=`<text x="${(w+28)/2}" y="${h-6}" text-anchor="middle" font-size="12" font-weight="600" fill="#374151">${o.xl}</text>`;
+ e.innerHTML=s+'<g class="hv"></g>';
+ if(o.pick){const mark=r=>`<line x1="${X(r.x)}" x2="${X(r.x)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#111827" stroke-opacity=".3"/><circle cx="${X(r.x)}" cy="${Y(r.y)}" r="6" fill="#111827" stroke="#fff" stroke-width="2"/>`,mv=v=>{const q=e.getBoundingClientRect(),t=o.x[0]+clamp((v-q.left-42)/(q.width-56),0,1)*(o.x[1]-o.x[0]),r=o.pick(t);if(!r)return;e.querySelector('.hv').innerHTML=mark(r);$(o.out).innerHTML=r.html};e.onpointermove=e.onpointerdown=v=>mv(v.clientX);const r=o.pick(o.start??o.x[0]);if(r){$(o.out).innerHTML=r.html;e.querySelector('.hv').innerHTML=mark(r)}}}
+const path=(pts,X,Y)=>{if(!pts.length)return'';let d=`M${X(pts[0][0])} ${Y(pts[0][1])}`;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],m=(X(a)+X(c))/2;d+=`C${m} ${Y(b)} ${m} ${Y(e)} ${X(c)} ${Y(e)}`}return d};
+const area=(pts,X,Y)=>pts.length?path(pts,X,Y)+`L${X(pts.at(-1)[0])} ${Y(0)}L${X(pts[0][0])} ${Y(0)}Z`:'';
+const near=(l,t,f)=>l.reduce((a,b)=>Math.abs(f(b)-t)<Math.abs(f(a)-t)?b:a);
+const ro=new ResizeObserver(()=>{for(const k in plots)if(plots[k])draw(k);size()});
+
+function charts(){const{H,N}=D,h48=H.filter(h=>h.t<now+48*3600&&h.p[0]!=null);
+ if(N?.length)plot('c1',{xl:'Time today (Irish time)',x:[N[0].t,N.at(-1).t],ticks:N.filter(n=>n.t%1800===0).map(n=>[n.t,hm(n.t)]),out:'r1',draw:(X,Y)=>`<path d="${area(N.map(n=>[n.t,n.p]),X,Y)}" fill="#7B9BB5" fill-opacity=".28"/><path d="${path(N.map(n=>[n.t,n.p]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="3"/>`,
+  pick:t=>{const n=near(N,t,n=>n.t);return{x:n.t,y:n.p,html:`<b>${hm(n.t)}: ${pc(n.p)}</b> chance that rain or drizzle is falling. ${n.fr==null?'From the models, because radar is unavailable.':seen()&&n.t-seen().t<5400?'Includes your report.':n.lead<=40?'From radar and the models together.':'Mostly from the models. Radar adds little this far ahead.'}`}}});
+ if(h48.length)plot('c2',{xl:'Day and time (Irish time)',x:[h48[0].t,h48.at(-1).t+3600],start:near(h48,now,h=>h.t+1800).t+1800,out:'r2',ticks:h48.filter(h=>+hm(h.t).slice(0,2)%6===0).map(h=>[h.t,hm(h.t)==='00:00'?dn(h.t)+' '+new Date(h.t*1e3).getDate():hm(h.t)]),
+  draw:(X,Y)=>{const c=['#c3dbec','#74a7d0','#336b9b','#12355c'];let s='';h48.forEach(h=>{if(hm(h.t)==='00:00')s+=`<line x1="${X(h.t)}" x2="${X(h.t)}" y1="${Y(1)}" y2="${Y(0)}" stroke="#000" stroke-opacity=".12"/>`});c.forEach((f,q)=>s+=`<path d="${area(h48.map(h=>[h.t+1800,h.p[q]??0]),X,Y)}" fill="${f}"/>`);s+=`<path d="${path(h48.map(h=>[h.t+1800,h.p[0]]),X,Y)}" fill="none" stroke="#2F6486" stroke-width="2.5"/>`;const m=h48.filter(h=>h.met!=null);return s+`<path d="${path(m.map(h=>[h.t+1800,h.met]),X,Y)}" fill="none" stroke="#E84B3C" stroke-width="2" stroke-dasharray="5 5"/>`},
+  pick:t=>{const h=near(h48,t,h=>h.t+1800),e=Object.values(h.each);return{x:h.t+1800,y:h.p[0],html:`<b>${dn(h.t)} ${hm(h.t)} to ${hm(h.t+3600)}: ${pc(h.p[0])}</b> chance of rain or drizzle, ${pc(h.p[2])} of 1 mm or more.${e.length>1?` Taken alone, the models range from ${pc(Math.min(...e))} to ${pc(Math.max(...e))}.`:''}${h.met!=null?` Met Éireann says ${pc(h.met)}.`:''}`}}});
+ spell();days()}
+const wl=t=>`${dk(t)===dk(now)?'':dn(t)+' '}${hm(t)}`;
+function spell(){const S=D.S,R=D.rows;if(!S){plots.c6=null;$('c6').innerHTML='';$('r6').textContent='The models did not load, so dry-spell odds are unavailable.';return}
+ const pts=[[now,1]];for(let k=1;k<=Math.min(S.K,30);k++)pts.push([R[k-1].t+3600,dryP(S,0,k)]);
+ plot('c6',{xl:'Dry from now until (Irish time)',x:[now,pts.at(-1)[0]],start:now+3*3600,out:'r6',ticks:pts.slice(1).filter(p=>+hm(p[0]).slice(0,2)%6===0).map(p=>[p[0],hm(p[0])==='00:00'?dn(p[0])+' '+new Date(p[0]*1e3).getDate():hm(p[0])]),
+  draw:(X,Y)=>`<path d="${area(pts,X,Y)}" fill="#7B9BB5" fill-opacity=".25"/><path d="${path(pts,X,Y)}" fill="none" stroke="#1C1C2C" stroke-width="3"/>`,
+  pick:t=>{const p=near(pts.slice(1),t,p=>p[0]);return{x:p[0],y:p[1],html:`<b>${pc(p[1])}</b> chance of no rain from now until ${wl(p[0])}.`}}});
+ const a=$('wa'),b=$('wb'),av=a.value,bv=b.value;a.innerHTML=R.map((r,i)=>`<option value="${i}">${i?wl(r.t):'Now'}</option>`).join('');b.innerHTML=R.map((r,i)=>`<option value="${i+1}">${wl(r.t+3600)}</option>`).join('');
+ a.value=av&&+av<R.length?av:'0';b.value=bv&&+bv<=R.length?bv:String(Math.min(R.length,D.j3));win()}
+function win(){const a=+$('wa').value,b=+$('wb').value,p=dryP(D?.S,a,b);$('wr').innerHTML=p==null?'<span class="sub">Pick an end time after the start.</span>':`<b>${pc(p)}</b><span>chance of staying dry, so ${pc(1-p)} of rain at some point.</span>`}
+$('wa').onchange=$('wb').onchange=win;
+let di=0;const lab=(d,i)=>dk(d.t)===dk(now)?'Rest of today':i===1?'Tomorrow':dn(d.t)+' '+new Date(d.t*1e3).getDate();
+const mm=v=>v<.05?'0':v<10?v.toFixed(1):Math.round(v);
+function days(){const L=D.days;di=Math.min(di,Math.max(0,L.length-1));$('days').innerHTML=L.map((d,i)=>`<button data-i="${i}" aria-pressed="${i===di}"><span>${i||dk(d.t)!==dk(now)?lab(d,i):'Today'}</span><span class="b"><i style="width:${d.p(1)*100}%"></i></span><b>${pc(d.p(1))}</b><span>${mm(d.lo)} to ${mm(d.hi)} mm</span></button>`).join('')||'<p class="read">The long-range runs did not load. Reload to try again.</p>';
+ const d=L[di];if(!d)return;$('exh').textContent=`How much rain? ${dk(d.t)===dk(now)?'Rest of today':dn(d.t,'long')}`;const top=clamp(Math.max(...Object.values(d.sys).map(v=>[...v].sort((a,b)=>a-b)[v.length*.97|0]))*1.15,3,60),xs=[...Array(61)].map((_,i)=>Math.max(.1,i*top/60)),st=top<6?1:top<14?2:top<32?5:10;
+ plot('c3',{xl:'Rain in the day',x:[0,top],start:1,out:'r3',ticks:[...Array(Math.floor(top/st)+1)].map((_,i)=>[i*st,i*st+' mm']),
+  draw:(X,Y)=>{let s='';for(const m in d.sys)s+=`<path d="${path(xs.map(x=>[x,d.sys[m].filter(v=>v>=x-1e-9).length/d.sys[m].length]),X,Y)}" fill="none" stroke="#7B9BB5" stroke-opacity=".75" stroke-width="1.3"/>`;const p=xs.map(x=>[x,d.p(x)]);return`<path d="${area(p,X,Y)}" fill="#7B9BB5" fill-opacity=".2"/>`+s+`<path d="${path(p,X,Y)}" fill="none" stroke="#1C1C2C" stroke-width="3"/>`},
+  pick:x=>{const v=Math.max(.1,Math.round(x*2)/2),q=Object.entries(d.sys).map(([m,a])=>[NAME[m],a.filter(k=>k>=v-1e-9).length/a.length]).sort((a,b)=>b[1]-a[1]);return{x:v,y:d.p(v),html:`<b>${pc(d.p(v))}</b> chance of ${v} mm or more. ${q.length>1?`Highest: ${q[0][0]}, ${pc(q[0][1])}. Lowest: ${q.at(-1)[0]}, ${pc(q.at(-1)[1])}.`:''}`}}})}
+$('days').onclick=e=>{const b=e.target.closest('button');if(b){di=+b.dataset.i;days()}};
+function score(){const s=Object.entries(M.skill).sort((a,b)=>b[1]-a[1]);$('sk').innerHTML=s.map(([k,v])=>`<div><span>${NAME[k]}</span><i style="width:${v*100/.5}%;${k==='blend'?'background:#1C1C2C':k==='old'?'background:#D1D5DB':''}"></i><b>${Math.round(v*100)}</b></div>`).join('');
+ $('wk').innerHTML='<div class="h"><span></span><span>This page</span><b></b><b>Shortcut</b></div>'+M.win.map(([k,a,b])=>`<div><span>Dry for ${k} hours</span><i style="width:${a*100/.55}%;background:#1C1C2C"></i><b>${Math.round(a*100)}</b><b>${Math.round(b*100)}</b></div>`).join('');
+ $('ct').innerHTML=M.catch.map(([l,v])=>`<div><span>${l}</span><i style="width:${v*100}%;background:#2F6486"></i><b>${Math.round(v*100)}%</b></div>`).join('');
+ plot('c4',{xl:'Time ahead',x:[0,112],raw:1,ticks:[0,20,40,60,90,110].map(v=>[v,v+' min']),draw:(X,Y)=>[[1,'#E84B3C',2],[2,'#7B9BB5',2],[3,'#1C1C2C',3]].map(([j,c,w])=>`<path d="${path(M.sk.map(r=>[r[0],r[j]]),X,Y)}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')+[[1,'#E84B3C',16],[3,'#1C1C2C',-10]].map(([j,c,dy])=>`<text x="${X(0)+4}" y="${Y(M.sk[0][j])+dy}" font-size="12" font-weight="700" fill="${c}">${Math.round(M.sk[0][j]*100)}</text>`).join('')});
+ plot('c5',{xl:'Chance forecast',x:[0,1],ticks:[0,.25,.5,.75,1].map(v=>[v,v*100+'%']),draw:(X,Y)=>`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#9CA3AF" stroke-dasharray="4 5"/><path d="M${M.rel.map(r=>X(r[0])+' '+Y(r[1])).join('L')}" fill="none" stroke="#2F6486" stroke-width="2"/>`+M.rel.map(r=>`<circle cx="${X(r[0])}" cy="${Y(r[1])}" r="5" fill="#2F6486"/>`).join('')})}
+
+/* map lettering, drawn in screen pixels so it stays legible at any width */
+const T=[['Dublin',53.35,-6.26,1,1],['Belfast',54.6,-5.93,1,1],['Cork',51.9,-8.47,1,0],['Galway',53.27,-9.05,1,-1],['Limerick',52.66,-8.63,1,-1],['Derry',55,-7.32,1,0],['Waterford',52.26,-7.11,1,0],['Sligo',54.27,-8.47,0,-1],['Athlone',53.42,-7.94,0,0],['Kilkenny',52.65,-7.25,0,0],['Tralee',52.27,-9.7,0,-1],['Wexford',52.34,-6.46,0,1],['Dundalk',54,-6.4,0,1],['Westport',53.8,-9.52,0,-1],['Letterkenny',54.95,-7.73,0,-1],['Ennis',52.84,-8.98,0,-1],['Mullingar',53.53,-7.34,0,0],['Enniskillen',54.34,-7.64,0,0]];
+function art(){if(GL){mark(GL);if(!GL.getBounds().contains([here.lo,here.la]))GL.easeTo({center:[here.lo,here.la]});return}const w=$('map').clientWidth||600,s=w/MW,h=w*MH/MW,big=w>470,XY=(la,lo)=>{const[x,y]=P(la,lo);return[x*s,y*s]};$('art').setAttribute('viewBox',`0 0 ${w} ${h}`);let o='';
+ const[px,py]=XY(here.la,here.lo);
+ for(const[n,a,b,c,side]of T){if(!c&&!big)continue;const[x,y]=XY(a,b);if(Math.hypot(x-px,y-py)<34)continue;o+=`<circle cx="${x}" cy="${y}" r="${c?3:2.3}" fill="#1d2730" stroke="#fff" stroke-width="1.3"/><text class="tw${c?' cw':''}" x="${x+(side>0?6:side<0?-6:0)}" y="${y+(side?4:-7)}" text-anchor="${side>0?'start':side<0?'end':'middle'}">${n}</text>`}
+ const km50=50/(111.32*Math.cos(53.4*Math.PI/180))*MW/(G.E-G.W)*s,bx=w-km50-14,by=h-22;o+=`<path d="M${bx} ${by-4}v4h${km50}v-4" fill="none" stroke="#3b4654" stroke-width="1.5"/><text class="gr" x="${bx+km50/2}" y="${by-7}" text-anchor="middle">50 km</text>`;
+ o+=`<circle cx="${px}" cy="${py}" r="9" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="${px}" cy="${py}" r="9" fill="none" stroke="#111827" stroke-width="3"/><circle cx="${px}" cy="${py}" r="3" fill="#111827"/><text class="tw cw" x="${px}" y="${py-15}" text-anchor="middle">${esc(here.n.split(',')[0])}</text>`;
+ $('art').innerHTML=o}
+
+/* the 9 by 9 grid of wet-bulb temperature and hail for the hour of a map frame */
+const kindAt=t=>{if(!GR?.length)return null;let b=null;for(const g of GR)if(g.w&&(!b||Math.abs(g.t+1800-t)<Math.abs(b.t+1800-t)))b=g;return b&&Math.abs(b.t+1800-t)<9000?b:null};
+/* weather layer: stepped blues, so each shade is a shape that moves and changes */
+let FR=[],fi=0,playing=false,TAGGED=null,VIS=true;const cv=$('rain'),cx=cv.getContext('2d');
+function size(){const w=$('map').clientWidth;if(!w)return;if(GL){if(D&&FR.length)axis();return}art();if(D&&FR.length)axis();paint()}
+const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
+const gs=(A,la,lo)=>{const x=clamp((lo+10.9)/.72,0,NX-1),y=clamp((55.5-la)/.525,0,NY-1),i=Math.min(x|0,NX-2),j=Math.min(y|0,NY-2),f=x-i,h=y-j,q=(i,j)=>A[clamp(j,0,NY-1)*NX+clamp(i,0,NX-1)]??0,row=k=>cr(q(i-1,k),q(i,k),q(i+1,k),q(i+2,k),f);return clamp(cr(row(j-1),row(j),row(j+1),row(j+2),h),0,1)};
+const BAND=[[0.1,'#c3dbec','10'],[0.2,'#9cc3e1','20'],[0.3,'#74a7d0','30'],[0.45,'#4f89b9','45'],[0.6,'#336b9b','60'],[0.75,'#1f4f7d','75'],[0.9,'#12355c','90']];
+const table=(L,f,max,al)=>[null,'sleet','snow','hail'].map(k=>{const o=new Uint32Array(LN+1),T=L.map(q=>f(q[0]));for(let i=0;i<=LN;i++){const v=i/LN*max;let n=-1;while(n<6&&v>=T[n+1])n++;if(n<0){o[i]=0;continue}const h=k?KIND[k][n]:L[n][1];o[i]=((pack(h)&0xffffff)|Math.round(al*255)<<24)>>>0}return o}),RT=table(INK,x=>Math.log1p(x*8),LM,STEPA),PT=table(BAND,x=>x,1,ODDA);
+/* a frame can fall between two maps. Radar is carried along its measured motion from both sides, and hourly odds are blended */
+let pos=0,IMG=null,SCL=2,slow=0;
+function canvas(){const sw=(mx1-mx0)/RS*RN,W=Math.round(sw*SCL),H=Math.round(W*MH/MW);if(cv.width!==W||!IMG){cv.width=W;cv.height=H;IMG=cx.createImageData(W,H);IMG.px=new Uint32Array(IMG.data.buffer);const wt=(n,N,at)=>{const ix=new Int16Array(n*4),w=new Float32Array(n*4);for(let i=0;i<n;i++){const v=clamp(at(i),0,N-1),k=Math.min(v|0,N-2),t=v-k;for(let q=0;q<4;q++)ix[i*4+q]=clamp(k-1+q,0,N-1);w[i*4]=.5*(-t+2*t*t-t*t*t);w[i*4+1]=.5*(2-5*t*t+3*t*t*t);w[i*4+2]=.5*(t+4*t*t-3*t*t*t);w[i*4+3]=.5*(-t*t+t*t*t)}return{ix,w}};
+  IMG.X=wt(W,NX,i=>(inv((i+.5)/W*MW,0)[1]+10.9)/.72);IMG.Y=wt(H,NY,j=>(55.5-inv(0,(j+.5)/H*MH)[0])/.525)}}
+const CX=Math.floor((mx0-RX)/RS*RN)-60,CY=Math.floor((my0-RY)/RS*RN)-24,CW=Math.ceil((mx1-mx0)/RS*RN)+86,CH=Math.ceil((my1-my0)/RS*RN)+50;
+let EVO=null,EVR=null,WK=null,evid=0;
+const crop=F=>{const o=new Float32Array(CW*CH);for(let y=0;y<CH;y++)o.set(F.subarray((y+CY)*RN+CX,(y+CY)*RN+CX+CW),y*CW);return o};
+function evolveRadar(R,g){EVO=null;const id=++evid,L=R.map(r=>crop(r.B)),flat=()=>({u:new Float32Array(CW*CH).fill(g[0]),v:new Float32Array(CW*CH).fill(g[1])}),c=flat();EVO={L,F:L.slice(1).map(()=>c),u:c.u,v:c.v,out:null};
+ try{if(!WK)WK=new Worker(URL.createObjectURL(new Blob([$('evo').textContent],{type:'text/javascript'})));WK.onmessage=e=>{if(e.data.id!==evid)return;EVO={L,F:e.data.F,u:e.data.u,v:e.data.v,out:e.data.out};window.EVOLVED=1;if(D?.N)hourCurve();if(!playing)paint()};WK.postMessage({id,L,w:CW,h:CH,g:[g[0],g[1]],n:6})}catch(e){}}
+let KC=null;function kindPx(g){const W=cv.width,H=cv.height;if(!g||(g.w.every(v=>v>=SLEET+.5)&&!g.h.some(v=>v)))return null;if(KC&&KC.g===g&&KC.W===W)return KC.o;const o=new Uint8Array(W*H),{X,Y}=IMG,row=k=>{const q=new Float32Array(NY*W);for(let y=0;y<NY;y++)for(let i=0;i<W;i++){let v=0;for(let z=0;z<4;z++)v+=g[k][y*NX+X.ix[i*4+z]]*X.w[i*4+z];q[y*W+i]=v}return q},a=row('w'),b=row('h');
+ for(let j=0,n=0;j<H;j++)for(let i=0;i<W;i++,n++){let v=0,h=0;for(let z=0;z<4;z++){const y=Y.ix[j*4+z]*W+i,w=Y.w[j*4+z];v+=a[y]*w;h+=b[y]*w}o[n]=v<SNOW?2:v<SLEET?1:h>.5?3:0}KC={g,W,o};return o}
+function radarPx(A,B,U,V,f,k0,K){const W=cv.width,kd=kindPx(K),hv=Math.log1p(20)*LN/LM,H=cv.height,o=IMG.px,x0=(mx0-RX)/RS*RN-CX,y0=(my0-RY)/RS*RN-CY,k=(mx1-mx0)/RS*RN/W,m=LN/LM,lift=LIFT*4*f*(1-f);
+ const bi=(F,x,y)=>{const i=x|0,j=y|0;if(x<0||y<0||i>=CW-1||j>=CH-1)return 0;const q=j*CW+i,a=F[q],b=F[q+1],c=F[q+CW],d=F[q+CW+1];if(a+b+c+d===0)return 0;const u=x-i,v=y-j;return(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v};
+ for(let j=0,n=0;j<H;j++){const y=y0+(j+.5)*k-.5,yy=(y+.5|0)*CW;for(let i=0;i<W;i++,n++){const x=x0+(i+.5)*k-.5,q=yy+(x+.5|0),u=U[q],w=V[q];let v=bi(A,x-u*(k0+f),y-w*(k0+f));if(B){const z=bi(B,x+u*(1-f),y+w*(1-f)),l=v*(1-f)+z*f;v=l+lift*((v>z?v:z)-l)}if(v>0){const z=Math.min(LN,v*m|0),t=kd?kd[n]:0;o[n]=RT[t===3&&z<hv?0:t][z]}else o[n]=0}}}
+function gridPx(a,b,f,K){const kd=kindPx(K),W=cv.width,H=cv.height,o=IMG.px,{X,Y}=IMG,p=new Float32Array(NX*NY),row=new Float32Array(NY*W);for(let i=0;i<p.length;i++)p[i]=a[i]*(1-f)+(b?b[i]:a[i])*f;
+ for(let y=0;y<NY;y++)for(let i=0;i<W;i++){let v=0;for(let q=0;q<4;q++)v+=p[y*NX+X.ix[i*4+q]]*X.w[i*4+q];row[y*W+i]=v}
+ for(let j=0,n=0;j<H;j++){const a0=Y.ix[j*4]*W,a1=Y.ix[j*4+1]*W,a2=Y.ix[j*4+2]*W,a3=Y.ix[j*4+3]*W,w0=Y.w[j*4],w1=Y.w[j*4+1],w2=Y.w[j*4+2],w3=Y.w[j*4+3];for(let i=0;i<W;i++,n++){const v=row[a0+i]*w0+row[a1+i]*w1+row[a2+i]*w2+row[a3+i]*w3;const z=v<=0?0:v>=1?LN:v*LN|0,t=kd?kd[n]:0;o[n]=PT[t===3&&v<.3?0:t][z]}}}
+let OFF=0;/* -1 before the radar starts, 1 after the map forecast ends */
+function shot(){if(!FR.length||OFF)return null;let i=clamp(Math.floor(pos),0,FR.length-1),f=pos-i,a=FR[i],b=FR[i+1];if(b&&a.k!==b.k){if(f>=.5){a=b;b=null;f=0}else b=null}
+ const K=kindAt(a.t+(b?f*(b.t-a.t):0)+(a.k==='grid'?1800:0));if(a.k==='grid')return{g:1,K,A:a.p,B:b?.p||null,f:b?f:0};const E=EVO;if(!E)return null;const last=E.L.length-1;if(!a.n&&i<last)return{K,A:E.L[i],B:b?E.L[i+1]:null,U:E.F[i].u,V:E.F[i].v,f,k0:0};
+ const n=a.n||0;return E.out?{K,A:n?E.out[n-1]:E.L[last],B:b?E.out[n]:null,U:E.u,V:E.v,f,k0:0}:{K,A:E.L[last],B:null,U:E.u,V:E.v,f,k0:n}}
+/* a light blur before the shapes are cut, so their outlines are smooth */
+const SOFT=new WeakMap(),soft=F=>{if(!F)return F;let o=SOFT.get(F);if(o)return o;o=F;for(let k=0;k<2;k++){const a=new Float32Array(F.length);for(let y=1;y<CH-1;y++)for(let q=y*CW+1,e=q+CW-2;q<e;q++)a[q]=(o[q]*4+(o[q-1]+o[q+1]+o[q-CW]+o[q+CW])*2+o[q-CW-1]+o[q-CW+1]+o[q+CW-1]+o[q+CW+1])/16;o=a}SOFT.set(F,o);return o};
+function draw2(){canvas();const q=shot();if(!q){cx.clearRect(0,0,cv.width,cv.height);return}if(q.g)gridPx(q.A,q.B,q.f,q.K);else radarPx(soft(q.A),soft(q.B),q.U,q.V,q.f,q.k0,q.K);cx.putImageData(IMG,0,0)}
+function paint(){if(GL&&WX){GL.triggerRepaint();return}draw2();if(GL){const q=GL.getSource('wx');if(q){q.play();if(!playing)q.pause();GL.triggerRepaint()}}}
+/* GPU weather layer: every screen pixel works out its own rain value, so edges stay sharp at any zoom */
+let WX=null;
+const rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(4)).join(),steps=(L,f)=>{const q=k=>`vec3(${rgb(k)})`;let o='float w=max(fwidth(v)*.75,1e-5),e;';o+=`vec3 r=${q(L[0][1])},sl=${q(KIND.sleet[0])},sn=${q(KIND.snow[0])},ha=${q(KIND.hail[0])};`;for(let i=1;i<7;i++)o+=`e=smoothstep(${f(L[i][0]).toFixed(5)}-w,${f(L[i][0]).toFixed(5)}+w,v);r=mix(r,${q(L[i][1])},e);sl=mix(sl,${q(KIND.sleet[i])},e);sn=mix(sn,${q(KIND.snow[i])},e);ha=mix(ha,${q(KIND.hail[i])},e);`;return o+`al=smoothstep(${f(L[0][0]).toFixed(5)}-w,${f(L[0][0]).toFixed(5)}+w,v);c=r;`};
+const rainLayer=()=>({id:'rain-gpu',type:'custom',renderingMode:'2d',onAdd(m,gl){
+ if(!(gl instanceof WebGL2RenderingContext))throw Error('no webgl2');const sh=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o},p=this.p=gl.createProgram();
+ gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+ uniform mat4 M;in vec2 a;out highp vec2 t;void main(){t=a;gl_Position=M*vec4(${mx0.toFixed(12)}+a.x*${(mx1-mx0).toFixed(12)},${my0.toFixed(12)}+a.y*${(my1-my0).toFixed(12)},0.,1.);}`));
+ gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;precision highp sampler2D;in highp vec2 t;out vec4 o;uniform sampler2D A,B,W,K,H;uniform int kd;uniform float f,k0,lift;uniform int g,two;
+ vec4 kr(float x,bool soft){float y=x*x,z=y*x;return soft?vec4(-.38889*z+.83333*y-.5*x+.05556,1.16667*z-2.*y+.88889,-1.16667*z+1.5*y+.5*x+.05556,.38889*z-.33333*y):vec4(-.5*z+y-.5*x,1.5*z-2.5*y+1.,-1.5*z+2.*y+.5*x,.5*z-.5*y);}
+ float s(sampler2D T,vec2 p,bool soft){ivec2 n=textureSize(T,0),i=ivec2(floor(p));vec2 q=p-floor(p);if(soft&&(i.x<1||i.y<1||i.x>=n.x-2||i.y>=n.y-2))return 0.;vec4 x=kr(q.x,soft),y=kr(q.y,soft);float v=0.;for(int j=0;j<4;j++){float h=0.;for(int k=0;k<4;k++)h+=x[k]*texelFetch(T,clamp(i+ivec2(k-1,j-1),ivec2(0),n-1),0).r;v+=y[j]*h;}return max(v,0.);}
+ void main(){float v;vec3 c=vec3(0.);float al,hv;float la=degrees(atan(sinh(3.14159265359*(1.-2.*(${my0.toFixed(9)}+t.y*${(my1-my0).toFixed(9)})))));vec2 gp=clamp(vec2((${G.W.toFixed(3)}+t.x*${(G.E-G.W).toFixed(4)}+10.9)/.72,(55.5-la)/.525),vec2(0.),vec2(${NX-1}.,${NY-1}.));
+ if(g==1){v=s(A,gp,false);if(two==1)v=mix(v,s(B,gp,false),f);hv=step(.3,v);${steps(BAND,x=>x)}if(kd==1){float tw=s(K,gp,false)-20.,ww=max(fwidth(tw),1e-4),hh=s(H,gp,false);c=mix(c,ha,hv*smoothstep(.45,.55,hh));c=mix(c,sl,1.-smoothstep(${SLEET}-ww,${SLEET}+ww,tw));c=mix(c,sn,1.-smoothstep(${SNOW}-ww,${SNOW}+ww,tw));}}
+ else{vec2 p=vec2(${((mx0-RX)/RS*RN-CX).toFixed(5)},${((my0-RY)/RS*RN-CY).toFixed(5)})+t*vec2(${((mx1-mx0)/RS*RN).toFixed(5)},${((my1-my0)/RS*RN).toFixed(5)})-.5,u=texture(W,(p+.5)/vec2(textureSize(W,0))).rg;v=s(A,p-u*(k0+f),true);if(two==1){float z=s(B,p+u*(1.-f),true),l=mix(v,z,f);v=l+lift*4.*f*(1.-f)*(max(v,z)-l);}
+  hv=step(3.0445,v);${steps(INK,x=>Math.log1p(x*8))}if(kd==1){float tw=s(K,gp,false)-20.,ww=max(fwidth(tw),1e-4),hh=s(H,gp,false);c=mix(c,ha,hv*smoothstep(.45,.55,hh));c=mix(c,sl,1.-smoothstep(${SLEET}-ww,${SLEET}+ww,tw));c=mix(c,sn,1.-smoothstep(${SNOW}-ww,${SNOW}+ww,tw));}}
+ al*=g==1?${ODDA.toFixed(2)}:${STEPA.toFixed(2)};vec2 ed=smoothstep(vec2(0.),vec2(.07,.05),t)*smoothstep(vec2(0.),vec2(.07,.05),1.-t);al*=ed.x*ed.y;o=vec4(c*al,al);}`));
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));this.u=Object.fromEntries(['M','A','B','W','f','k0','lift','g','two','K','H','kd'].map(n=>[n,gl.getUniformLocation(p,n)]));
+ this.va=gl.createVertexArray();gl.bindVertexArray(this.va);this.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);this.T=new Map},
+ tex(gl,unit,key,w,h,mk,two){gl.activeTexture(gl.TEXTURE0+unit);let t=this.T.get(key);if(t){gl.bindTexture(gl.TEXTURE_2D,t);return}if(this.T.size>90){for(const q of this.T.values())gl.deleteTexture(q);this.T.clear()}
+  t=gl.createTexture();this.T.set(key,t);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,two?gl.RG16F:gl.R16F,w,h,0,two?gl.RG:gl.RED,gl.FLOAT,mk());
+  const F=two?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,F);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,F);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)},
+ render(gl,m){const q=shot();if(!q)return;const u=this.u,w=q.g?NX:CW,h=q.g?NY:CH,fl=x=>()=>x instanceof Float32Array?x:Float32Array.from(x);gl.useProgram(this.p);if(this.T.size>90){for(const t of this.T.values())gl.deleteTexture(t);this.T.clear()}const A=q.g?q.A:soft(q.A),B=q.g?q.B:soft(q.B),kd=q.K&&(q.K.w.some(v=>v<SLEET+.5)||q.K.h.some(v=>v));this.tex(gl,0,A,w,h,fl(A));this.tex(gl,1,B||A,w,h,fl(B||A));if(kd){this.tex(gl,3,q.K.w,NX,NY,()=>Float32Array.from(q.K.w,v=>v+20));this.tex(gl,4,q.K.h,NX,NY,()=>Float32Array.from(q.K.h))}else{gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,this.T.get(A));gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.T.get(A))}gl.uniform1i(u.K,3);gl.uniform1i(u.H,4);gl.uniform1i(u.kd,kd?1:0);
+  if(!q.g)this.tex(gl,2,q.U,w,h,()=>{const o=new Float32Array(w*h*2);for(let i=0;i<w*h;i++){o[2*i]=q.U[i];o[2*i+1]=q.V[i]}return o},true);
+  gl.uniformMatrix4fv(u.M,false,m.defaultProjectionData?m.defaultProjectionData.mainMatrix:m);gl.uniform1i(u.A,0);gl.uniform1i(u.B,1);gl.uniform1i(u.W,2);gl.uniform1f(u.f,q.f);gl.uniform1f(u.k0,q.k0||0);gl.uniform1f(u.lift,LIFT);gl.uniform1i(u.g,q.g?1:0);gl.uniform1i(u.two,q.B?1:0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.va);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}});
+const CMP=['north','north-east','east','south-east','south','south-west','west','north-west'],mv=()=>{const sp=D.u&&Math.hypot(D.u[0],D.u[1])*kmpx(here.la)*6;return sp>4?`moving ${CMP[Math.round(((Math.atan2(D.u[0],-D.u[1])*180/Math.PI+360)%360)/45)%8]} at about ${Math.round(sp/5)*5} km/h`:''};
+function legend(f){const G_=f.k==='grid',L=G_?BAND:INK,ks=G_||FR.some(x=>x.k==='radar')?kinds(G_):[],lk=G_+ks.join();if($('leg').dataset.k!==lk){$('leg').dataset.k=lk;const rw=(n,c)=>`<div class="rw"><span>${n}</span><div class="sw">${c.map(k=>`<span style="background:${k}"></span>`).join('')}</div></div>`;$('leg').innerHTML=`<b>${G_?'Chance of rain in the hour, %':'Rain rate, mm an hour'}</b>`+rw('Rain',L.map(q=>q[1]))+ks.map(k=>rw(k[0].toUpperCase()+k.slice(1),KIND[k])).join('')+`<div class="nu">${L.map(q=>`<span>${q[2]}</span>`).join('')}</div>`}}
+/* one time for everything: the needle on the dial also sets the map. An hour of forecast belongs to the middle of that hour */
+const keyT=f=>f.k==='grid'?f.t+1800:f.t;
+function mapAt(){const n=FR.length;if(!n||!GB)return;const a=keyT(FR[0]),z=FR[n-1];OFF=TT<a-300?-1:z.k==='grid'?(TT>z.t+3600?1:0):TT>z.t+300?1:0;let i=0;while(i<n-1&&keyT(FR[i+1])<=TT)i++;pos=i===n-1?i:i+clamp((TT-keyT(FR[i]))/(keyT(FR[i+1])-keyT(FR[i])),0,1);fi=Math.round(pos);const f=FR[fi],m=mv(),x=OFF<0?`No radar before ${hm(FR[0].t)}`:OFF?'The map forecast ends here':f.k==='grid'?'Forecast chance of rain':f.n&&TT>FR[Math.max(0,D.r0)].t+60?'Estimated from radar':`Radar${m?`<small>Rain ${m}</small>`:''}`;if($('tag')._!==x){$('tag')._=x;$('tag').innerHTML=x}$('mw')?.classList.toggle('off',!!OFF);legend(f);paint()}
+function setF(i){if(GB)mapAt();else{OFF=0;setF0(i)}}
+/* sleet, snow or hail rows appear in the key only if the map can show them */
+const kinds=g=>{const F=FR.filter(f=>(f.k==='grid')===g).map(f=>kindAt(f.t+(g?1800:0))).filter(Boolean),wet=(k,i)=>!g||(k.p[i]??0)>=.1;return[['sleet',(k,i)=>k.w[i]>=SNOW&&k.w[i]<SLEET],['snow',(k,i)=>k.w[i]<SNOW],['hail',(k,i)=>k.h[i]]].filter(([,t])=>F.some(k=>k.w.some((_,i)=>GP[i][1]>-10.6&&GP[i][1]<-5.4&&t(k,i)&&wet(k,i)))).map(q=>q[0])};
+function setF0(i){pos=clamp(i,0,Math.max(0,FR.length-1));$('t').value=pos;fi=Math.round(pos);const f=FR[fi];if(f&&f===TAGGED&&playing)return paint();TAGGED=f;if(!f){$('tag').textContent='Rain layer unavailable';paint();return}const pl=esc(here.n.split(',')[0]);
+ if(f.k==='grid'){const p=D.H.find(h=>h.t===f.t)?.p[0]??gs(f.p,here.la,here.lo);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)} to ${hm(f.t+3600)}<small>Forecast chance of rain. ${pl}: ${pc(p)}</small>`}
+ else if(f.n){const q=D.N.length&&near(D.N,f.t,n=>n.t);$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)}<small>Estimated from radar. ${pl}: ${q?pc(q.p):'–'}</small>`}
+ else{const m=mv();$('tag').innerHTML=`${dn(f.t)} ${hm(f.t)}<small>Radar${fi===D.r0?', latest scan':''}${m?', rain '+m:''}</small>`}
+ legend(f);
+ paint()}
+/* time axis: one step per map frame, so ten-minute radar steps then hourly forecast steps */
+function axis(){const e=$('ax'),w=e.clientWidth||320,n=FR.length-1;if(n<1){e.innerHTML='';return}e.setAttribute('viewBox',`0 0 ${w} 58`);const X=i=>12+i/n*(w-24),g0=FR.findIndex(f=>f.k==='grid'),r0=D.r0,col='#1C1C2C';let o='';
+ const pct=i=>`calc(12px + (100% - 24px)*${i/n})`,g=g0<0?n:g0;$('t').style.setProperty('--tr',`linear-gradient(90deg,#3a709f ${pct(Math.max(r0,0))},#7fb0d4 ${pct(Math.max(r0,0))} ${pct(g)},#b7d3e8 ${pct(g)})`);
+ const tick=(i,l,b,an='middle')=>`<path d="M${X(i)} 0v${b?9:6}" stroke="${col}" stroke-width="${b?2:1.2}"/><text x="${X(i)}" y="22" text-anchor="${an}" font-size="12" font-weight="${b?700:500}" fill="#111827">${l}</text>`,used=[];
+ const put=(i,l,b,an)=>{const wd=l.length*6.9,c=X(i),a=an==='start'?c:an==='end'?c-wd:c-wd/2;if(a<0||a+wd>w||used.some(u=>a<u[1]+7&&a+wd>u[0]-7)){o+=`<path d="M${X(i)} 0v5" stroke="${col}" stroke-opacity=".5"/>`;return}used.push([a,a+wd]);o+=tick(i,l,b,an)};
+ if(r0>=0)put(r0,'Now',1);for(const only of['00:00','12:00','06:00','18:00'])FR.forEach((f,i)=>{if(f.k==='grid'&&hm(f.t)===only)put(i,only==='00:00'?dn(f.t)+' '+new Date(f.t*1e3).getDate():only,only==='00:00')});if(n<20)FR.forEach((f,i)=>{if(f.t%1800===0)put(i,hm(f.t))});
+ if(g0){const a=X(0),b=g0>0?X(g0-.5):X(n);o+=`<path d="M${a} 34h${b-a-2}" stroke="#3a709f" stroke-width="2"/><text x="${a}" y="50" font-size="12" fill="#374151">Radar${b-a>150?', 10 min steps':''}</text>`}
+ if(g0>=0){const a=X(Math.max(0,g0-.5)),b=X(n);o+=`<path d="M${a+2} 34h${b-a-2}" stroke="#9cc3e1" stroke-width="2"/><text x="${a+4}" y="50" font-size="12" fill="#374151">Forecast, hourly steps (Irish time)</text>`}
+ e.innerHTML=o}
+const icon=()=>$('play').innerHTML=playing?'<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>':'<svg viewBox="0 0 18 18"><path d="M4 1l13 8-13 8z"/></svg>';
+let last=0,hold=0;
+function run(t){if(!playing)return;requestAnimationFrame(run);const dt=Math.min(60,t-last);last=t;if(document.hidden||!VIS)return;if(!GB){pos=(pos+dt/480)%Math.max(1,FR.length-1);setF0(pos);return}
+ const e=(RAD?.at(-1)?.t||0)+3600,u=clamp((TT-e+900)/3600,0,1),v=1.25+4.5*u*u*(3-2*u);TT+=dt*v;if(TT>gnow()+48*3600||TT>=gend()){toggle(false);return glide(gnow(),700,true)}gframe()}
+function toggle(v){playing=v;icon();if(v){cancelAnimationFrame(TAN);GLD=false;TF=false;if(GB&&TT>=gend()-7200)TT=gnow();last=performance.now();requestAnimationFrame(run)}else if(GB)gsay()}
+new IntersectionObserver(e=>VIS=e[0].isIntersecting).observe($('map'));
+$('play').onclick=()=>toggle(!playing);$('t').oninput=e=>{toggle(false);setF(+e.target.value)};
+
+/* zoomable map: OpenStreetMap vector tiles from OpenFreeMap, restyled so the base stays quiet and the rain sits under the names */
+const lib=u=>new Promise((y,n)=>{const e=document.createElement(/css$/.test(u)?'link':'script');if(/css$/.test(u)){e.rel='stylesheet';e.href=u}else e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});
+const RD=['interpolate',['exponential',1.5],['zoom']],nm=['coalesce',['get','name:en'],['get','name']];
+const road=(id,cls,mz,w,c)=>({id:'road-'+id,type:'line',source:'o','source-layer':'transportation',minzoom:mz,filter:['in',['get','class'],['literal',cls]],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c,'line-width':[...RD,...w]}});
+const town=(id,cls,mz,sz,ft,col)=>({id:'place-'+id,type:'symbol',source:'o','source-layer':'place',minzoom:mz,filter:['in',['get','class'],['literal',cls]],layout:{'text-field':nm,'text-font':[ft],'text-size':['interpolate',['linear'],['zoom'],...sz],'text-max-width':8,'text-padding':2,'text-variable-anchor':['center','left','top','bottom'],'text-radial-offset':.4,'symbol-sort-key':['coalesce',['get','rank'],99]},paint:{'text-color':col,'text-halo-color':'#f6f7f3','text-halo-width':2}});
+const STYLE=()=>({version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{o:{type:'vector',url:'https://tiles.openfreemap.org/planet'},cty:{type:'geojson',data:'../counties.json'},me:{type:'geojson',data:spot()},rel:{type:'image',url:'../relief.jpg',coordinates:[[G.W,G.N],[G.E,G.N],[G.E,G.S],[G.W,G.S]]},ovr:{type:'image',url:'../relief-over.webp',coordinates:[[G.W,G.N],[G.E,G.N],[G.E,G.S],[G.W,G.S]]},wx:{type:'canvas',canvas:cv,animate:false,coordinates:[[G.W,G.N],[G.E,G.N],[G.E,G.S],[G.W,G.S]]}},layers:[
+ {id:'land',type:'background',paint:{'background-color':'#e2e7dd'}},
+ {id:'wood',type:'fill',source:'o','source-layer':'landcover',minzoom:9,filter:['==',['get','class'],'wood'],paint:{'fill-color':'#d6dfce'}},
+ {id:'built',type:'fill',source:'o','source-layer':'landuse',minzoom:8,filter:['in',['get','class'],['literal',['residential','commercial','industrial']]],paint:{'fill-color':'#e9e7df'}},
+ {id:'water',type:'fill',source:'o','source-layer':'water',filter:['!=',['get','brunnel'],'tunnel'],paint:{'fill-color':'#e9ebeb'}},
+ {id:'relief',type:'raster',source:'rel',paint:{'raster-fade-duration':0,'raster-opacity':['interpolate',['linear'],['zoom'],8.6,1,10.6,0]}},
+ {id:'river',type:'line',source:'o','source-layer':'waterway',minzoom:8,filter:['==',['get','class'],'river'],paint:{'line-color':'#cfd8dc','line-width':[...RD,8,.6,14,4]}},
+ road('small',['minor','service','tertiary'],11,[11,.5,14,3],'#e6e3de'),road('second',['secondary'],9.5,[9.5,.6,14,5],'#cfcbc0'),road('main',['primary','trunk'],8,[8,.6,14,7],'#bab5a8'),road('motor',['motorway'],7.4,[7.4,.7,14,8],'#a29c8e'),
+ {id:'wx',type:'raster',source:'wx',paint:{'raster-opacity':.92,'raster-fade-duration':0,'raster-resampling':'linear'}},
+ {id:'over',type:'raster',source:'ovr',paint:{'raster-fade-duration':0,'raster-opacity':['interpolate',['linear'],['zoom'],8.6,1,10.6,0]}},
+ {id:'county-a',type:'line',source:'cty',maxzoom:9,layout:{visibility:'none'},paint:{'line-color':'#8e96a0','line-width':.8}},
+ {id:'county-b',type:'line',layout:{visibility:'none'},source:'o','source-layer':'boundary',minzoom:9,filter:['all',['==',['get','admin_level'],6],['!=',['get','maritime'],1]],paint:{'line-color':'#7d8690','line-width':1.1,'line-dasharray':[4,2]}},
+ {id:'county-n',type:'line',layout:{visibility:'none'},source:'o','source-layer':'boundary',filter:['all',['in',['get','admin_level'],['literal',[2,4]]],['!=',['get','maritime'],1]],paint:{'line-color':'#59626d','line-width':1.4}},
+ {id:'me-ring',type:'circle',source:'me',paint:{'circle-radius':9,'circle-color':'rgba(255,255,255,.35)','circle-stroke-color':'#111827','circle-stroke-width':3}},{id:'me-dot',type:'circle',source:'me',paint:{'circle-radius':3,'circle-color':'#111827'}},
+ town('village',['village','hamlet','suburb'],10,[10,11,14,15],'Noto Sans Regular','#374151'),town('town',['town'],7,[7,11.5,12,17],'Noto Sans Regular','#1f2937'),town('city',['city'],4,[5,12.5,12,22],'Noto Sans Bold','#0b1220'),
+ {id:'me-name',type:'symbol',source:'me',layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':14,'text-offset':[-1.1,0],'text-anchor':'right','text-allow-overlap':true},paint:{'text-color':'#0b1220','text-halo-color':'#fff','text-halo-width':2.5}}]});
+let GL=null;const spot=()=>({type:'Feature',properties:{n:here.n.split(',')[0]},geometry:{type:'Point',coordinates:[here.lo,here.la]}});
+const mark=m=>{m.getSource('me')?.setData(spot());const n=here.n.split(',')[0];for(const[l,c]of[['village',['village','hamlet','suburb']],['town',['town']],['city',['city']]])if(m.getLayer('place-'+l))m.setFilter('place-'+l,['all',['in',['get','class'],['literal',c]],['!=',nm,n]])};
+const ALL=[[-10.75,51.35],[-5.35,55.45]];
+async function zoomMap(){try{const B='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.';await Promise.all([lib(B+'css'),lib(B+'js')]);$('map').classList.add('zoom');draw2();
+  const m=new maplibregl.Map({container:'gl',style:STYLE(),bounds:ALL,fitBoundsOptions:{padding:6},maxBounds:[[G.W-1.5,G.S-1],[G.E+1.5,G.N+1]],maxZoom:14,dragRotate:false,pitchWithRotate:false,cooperativeGestures:true,attributionControl:{compact:true}});
+  m.touchZoomRotate.disableRotation();m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');m.addControl(new maplibregl.FullscreenControl({container:$('gl')}),'top-left');m.addControl(new maplibregl.ScaleControl({maxWidth:90}),'bottom-left');
+  let got=false;m.on('data',e=>{if(e.sourceId==='o'&&e.tile)got=true});await new Promise((y,n)=>{m.on('style.load',y);m.on('error',e=>{if(!got&&e.sourceId==='o')n(e.error||Error('tiles'))});setTimeout(()=>n(Error('timeout')),2e4)});m.on('error',e=>{if(!got&&e.sourceId==='o'){$('map').classList.remove('zoom');$('lay').hidden=true;GL=null;WX=null;size()}});GL=m;try{const l=rainLayer();m.addLayer(l,'over');WX=l;m.setLayoutProperty('wx','visibility','none')}catch(e){WX=null;console.warn('gpu rain',e&&e.message||e);if(m.getLayer('rain-gpu'))m.removeLayer('rain-gpu')}const name=(lat,lng)=>{let b=null;for(const f of m.querySourceFeatures('o',{sourceLayer:'place',filter:['in',['get','class'],['literal',['city','town','village','suburb']]]})){if(f.geometry.type!=='Point')continue;const[x,y]=f.geometry.coordinates,d=km({la:lat,lo:lng},{la:y,lo:x})*(f.properties.class==='village'?1:.8);if(!b||d<b.d)b={d,n:f.properties['name:en']||f.properties.name}}return b&&b.d<60?[b.d<1.8?b.n:b.d<15?'Near '+b.n:Math.round(b.d)+' km from '+b.n,b.d]:[null,1e9]};
+  m.on('click',e=>{const{lat,lng}=e.lngLat,[n,d]=name(lat,lng);pick(lat,lng,n);if(!SNAP)here.tap=d});
+  m.on('idle',()=>{if(here.tap==null||!m.getBounds().contains([here.lo,here.la]))return;const[n,d]=name(here.la,here.lo);if(n&&d<here.tap-.3){here.n=n;here.tap=d;try{localStorage.setItem('rain-place',JSON.stringify(here))}catch(e){}$('place').textContent=n;mark(m);ballot();if(FR.length){TAGGED=null;setF(pos)}}});m.getCanvas().style.cursor='crosshair';$('gl').querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');m.once('idle',()=>$('gl').querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));mark(m);$('lay').hidden=false;paint()}
+ catch(e){console.warn('zoom map',e&&e.message||e);$('map').classList.remove('zoom');GL=null;WX=null;$('gl').innerHTML='';size()}}
+$('lay').onclick=e=>{const b=e.target.closest('button');if(!b||!GL)return;if(b.id==='fit')return GL.fitBounds(ALL,{padding:6});if(b.id==='mine')return GL.flyTo({center:[here.lo,here.la],zoom:9.2});const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);for(const l of GL.getStyle().layers)if(l.id.startsWith(b.dataset.l+'-'))GL.setLayoutProperty(l.id,'visibility',on?'visible':'none')};
+
+/* headline */
+function words(){const{H,N}=D,h24=H.filter(h=>h.t+3600>now&&h.t<now+24*3600&&h.p[0]!=null),n0=N?.[0]?.p,n1=D.p1??h24[0]?.p[0],pk=h24.length?h24.reduce((a,b)=>b.p[0]>a.p[0]?b:a):null;$('n1').textContent=pc(n1);
+ if(D.S){const e=D.rows[D.j3-1].t+3600;$('n2').textContent=pc(Math.min(dryP(D.S,0,D.j3),1-(D.p1??0)));$('n2l').textContent=`chance it stays dry until ${hm(e)}`}else $('n2').textContent='–';
+ if(pk){$('n3').textContent=pc(pk.p[0]);$('n3l').textContent=`highest hourly chance in 24 hours, ${dn(pk.t)} ${hm(pk.t)}`}
+ let s,tA=null;const stop=N?.find(n=>n.p<.3),go=N?.find(n=>n.p>=.5);if(D.S)for(let k=1;k<=Math.min(D.S.K,36);k++)if(dryP(D.S,0,k)<.5){tA=D.rows[k-1].t+3600;break}
+ if(n0>=.5)s=stop?`Rain likely now, easing by ${hm(stop.t)}`:'Rain likely for the next two hours';
+ else if(go)s=`Rain likely from ${hm(go.t)}`;
+ else if(!D.S)s=n1>=.35?'Rain or drizzle is possible in the next hour':'Mostly dry for now';
+ else if(tA==null)s='Probably dry through tomorrow';
+ else if(tA-now<5400)s='Rain or drizzle is possible within the hour';
+ else s=`Dry for now, with rain or drizzle more likely than not by ${wl(tA)}`;
+ $('say').textContent=s;const m=mv();$('why').textContent=D.R?.length?(m?`Radar shows rain ${m}.`:'Too little rain nearby to track, or it is barely moving.')+` Latest radar scan ${hm(D.R.at(-1).t)}.`:'';$('place').textContent=here.n}
+
+/* the week at a glance: two-hour blocks you scroll under a fixed loupe */
+const GI={rain:'M134.88,6.17a12,12,0,0,0-13.76,0,259,259,0,0,0-42.18,39C50.85,77.43,36,111.62,36,144a92,92,0,0,0,184,0C220,66.64,138.36,8.6,134.88,6.17ZM128,212a68.07,68.07,0,0,1-68-68c0-33.31,20-63.37,36.7-82.71A249.35,249.35,0,0,1,128,31.11a249.35,249.35,0,0,1,31.3,30.18C176,80.63,196,110.69,196,144A68.07,68.07,0,0,1,128,212Zm49.62-52.4a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2Z',wind:'M24,104a12,12,0,0,1,0-24h96a12,12,0,0,0,0-24,15.07,15.07,0,0,0-10.26,4.45,12,12,0,0,1-17-16.9A39.34,39.34,0,0,1,120,32a36,36,0,0,1,0,72ZM208,68a39.34,39.34,0,0,0-27.3,11.55,12,12,0,0,0,17,16.9A15.07,15.07,0,0,1,208,92a12,12,0,0,1,0,24H32a12,12,0,0,0,0,24H208a36,36,0,0,0,0-72Zm-56,84H40a12,12,0,0,0,0,24H152a12,12,0,0,1,0,24,15.11,15.11,0,0,1-10.27-4.45,12,12,0,1,0-17,16.9A39.34,39.34,0,0,0,152,224a36,36,0,0,0,0-72Z',sun:'M116,36V20a12,12,0,0,1,24,0V36a12,12,0,0,1-24,0Zm80,92a68,68,0,1,1-68-68A68.07,68.07,0,0,1,196,128Zm-24,0a44,44,0,1,0-44,44A44.05,44.05,0,0,0,172,128ZM51.51,68.49a12,12,0,1,0,17-17l-12-12a12,12,0,0,0-17,17Zm0,119-12,12a12,12,0,0,0,17,17l12-12a12,12,0,1,0-17-17ZM196,72a12,12,0,0,0,8.49-3.51l12-12a12,12,0,0,0-17-17l-12,12A12,12,0,0,0,196,72Zm8.49,115.51a12,12,0,0,0-17,17l12,12a12,12,0,0,0,17-17ZM48,128a12,12,0,0,0-12-12H20a12,12,0,0,0,0,24H36A12,12,0,0,0,48,128Zm80,80a12,12,0,0,0-12,12v16a12,12,0,0,0,24,0V220A12,12,0,0,0,128,208Zm108-92H220a12,12,0,0,0,0,24h16a12,12,0,0,0,0-24Z',temp:'M180,150.69V56A52,52,0,0,0,76,56v94.69a64,64,0,1,0,104,0ZM128,228a40,40,0,0,1-30.91-65.39,12,12,0,0,0,2.91-7.83V56a28,28,0,0,1,56,0v98.77a12,12,0,0,0,2.77,7.68A40,40,0,0,1,128,228Zm24-40a24,24,0,1,1-36-20.78V92a12,12,0,0,1,24,0v75.22A24,24,0,0,1,152,188Z'};
+const GT={rain:[0,.5,2,6],wind:[0,20,40,70],sun:[0,40,80,120],temp:[-5,5,15,25]},GC={rain:['#94c2f0','#0f4a9c','#0f4a9c'],wind:['#cfd3d8','#757b85','#4b525c'],sun:['#fde68a','#ee9b00','#7a4d00']},GU={rain:'mm',wind:'km/h',sun:'min'};
+const glv=(k,v)=>{const t=GT[k];let o=0;if(v!=null)for(let j=0;j<3;j++)o+=clamp((v-t[j])/(t[j+1]-t[j]),0,1);return o};
+/* Met Éireann stations whose hourly readings can be read by a browser */
+const STN=[['athenry','Athenry',53.289,-8.786],['ballyhaise','Ballyhaise',54.051,-7.31],['belmullet','Belmullet',54.228,-10.007],['casement','Casement',53.306,-6.439],['claremorris','Claremorris',53.711,-8.993],['cork','Cork Airport',51.847,-8.486],['dublin','Dublin Airport',53.428,-6.241],['dunsany','Dunsany',53.516,-6.66],['finner','Finner',54.494,-8.243],['gurteen','Gurteen',53.053,-8.009],['johnstown-castle','Johnstown Castle',52.298,-6.497],['knock','Knock Airport',53.906,-8.817],['mace-head','Mace Head',53.326,-9.901],['malin-head','Malin Head',55.372,-7.339],['moore-park','Moore Park',52.164,-8.264],['mt-dillon','Mount Dillon',53.727,-7.981],['mullingar','Mullingar',53.537,-7.362],['oak-park','Oak Park',52.861,-6.915],['phoenix-park','Phoenix Park',53.364,-6.35],['roches-point',"Roche's Point",51.793,-8.244],['shannon','Shannon Airport',52.69,-8.918],['sherkin-island','Sherkin Island',51.476,-9.428],['valentia','Valentia',51.938,-10.241]];
+const OBU=(s,d)=>`https://prodapi.metweb.ie/observations/${s}/${d}`,near1=p=>STN.map(s=>({s,d:km({la:s[2],lo:s[3]},p)})).sort((a,b)=>a.d-b.d)[0];
+const irish=(y,m,d,h)=>{const u=Date.UTC(y,m-1,d,h)/1e3,o=+new Date(u*1e3).toLocaleTimeString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Europe/Dublin'}).slice(0,2);return u-((o-h+24)%24)*3600};
+async function past(p){const b=near1(p);if(b.d>65)return null;const key='rain-ob-'+b.s[0],L=await Promise.all(['yesterday','today'].map(d=>ok(get(OBU(b.s[0],d))))),h={},n=v=>{const x=parseFloat(v);return Number.isFinite(x)?x:null};
+ for(const r of L.flat()){if(!r?.reportTime||!r.date)continue;const[d,m,y]=r.date.split('-').map(Number);h[irish(y,m,d,parseInt(r.reportTime))]={r:n(r.rainfall),w:n(r.windSpeed),g:n(r.windGust),d:n(r.windDirection),T:n(r.temperature)}}
+ /* the feed is empty for a while after midnight, so keep what was already read */
+ if(!SNAP)try{const old=JSON.parse(localStorage.getItem(key)||'{}');for(const t in old)if(+t>now-1e5)h[t]??=old[t];localStorage.setItem(key,JSON.stringify(h))}catch(e){}
+ return Object.keys(h).length?{n:b.s[1],h}:null}
+const EXU=p=>FC+at(p)+'&timeformat=unixtime&past_days=1&forecast_days=10&hourly=precipitation,temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,sunshine_duration,weather_code';
+/* Met Éireann's own hour-by-hour wind, temperature, humidity and sunlight */
+function metNow(x){if(!x)return null;const o={};for(const e of new DOMParser().parseFromString(x,'text/xml').getElementsByTagName('time')){const a=e.getAttribute('from');if(a!==e.getAttribute('to'))continue;const v=(t,k)=>{const q=e.getElementsByTagName(t)[0]?.getAttribute(k);return q==null||q===''?null:+q},w=v('windSpeed','mps'),g=v('windGust','mps');o[Date.parse(a)/1e3]={T:v('temperature','value'),w:w==null?null:w*3.6,g:g==null?null:g*3.6,d:v('windDirection','deg'),h:v('humidity','value'),s:v('globalRadiation','value')}}return Object.keys(o).length?o:null}
+const sunUp=(t,p)=>{const d=new Date(t*1e3),n=(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,1))/864e5+1,R=Math.PI/180,B=2*Math.PI*(n-81)/364,eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),D=-23.44*R*Math.cos(2*Math.PI*(n+10)/365.25),H=(((t%86400)/3600+p.lo/15+eq/60)-12)*15*R;return Math.asin(Math.sin(p.la*R)*Math.sin(D)+Math.cos(p.la*R)*Math.cos(D)*Math.cos(H))/R};
+/* wet-bulb temperature (Stull 2011) decides between rain, sleet and snow */
+const wetb=(T,h)=>T==null||h==null?null:(h=clamp(h,5,99.9),T*Math.atan(.151977*Math.sqrt(h+8.313659))+Math.atan(T+h)-Math.atan(h-1.676331)+.00391838*h**1.5*Math.atan(.023101*h)-4.686035);
+const SNOW=.2,SLEET=1.2;
+function gcurve(P){const n=P.length;if(n<2)return'';const d=P.slice(1).map((p,i)=>(p[1]-P[i][1])/(p[0]-P[i][0])),m=[d[0]];for(let i=1;i<n-1;i++)m.push(d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));m.push(d[n-2]);let s=`M${P[0][0]} ${P[0][1].toFixed(1)}`;for(let i=0;i<n-1;i++){const h=(P[i+1][0]-P[i][0])/3;s+=`C${(P[i][0]+h).toFixed(1)} ${(P[i][1]+m[i]*h).toFixed(1)} ${(P[i+1][0]-h).toFixed(1)} ${(P[i+1][1]-m[i+1]*h).toFixed(1)} ${P[i+1][0]} ${P[i+1][1].toFixed(1)}`}return s}
+let GB=null,GH=null,TT=0,TF=true,TAN=0,TLAST='';/* bars, hourly figures, the time under the needle, whether it is following the present */
+function blocks(){const X=D.ex?.hourly,x0=X?.time?.[0],ex=(k,t)=>X?.[k]?.[(t-x0)/3600]??null,ob=D.ob?.h,mt=D.mw,cur=Date.now()/1e3,nw=SNAP?now:cur;
+ let t=Math.floor(nw/3600)*3600;if(+hm(t).slice(0,2)%2)t-=3600;const now0=t,out=[],HR={},HP={},HS={},row=new Map((D.rows||[]).map((r,i)=>[r.t,i]));
+ const amt=e=>{const v=[];for(const m in D.s){const q=D.s[m],a=q.a[(e-q.t0)/3600];if(a!=null)v.push(a)}const q=D.met?.[e]?.mm;if(q!=null)v.push(q);return v.length?v.reduce((a,b)=>a+b)/v.length:ex('precipitation',e)};
+ for(let k=-12;k<112;k++){const a=now0+k*7200,b=a+7200,q={t:a,now:k===0,past:k<0},hr=[a+3600,b];
+  let r=0,rn=0,ms=0;for(const e of hr){const o=e<=nw&&ob?.[e]?.r;let v=typeof o==='number'?(ms++,o<.05?0:o):e<=nw?ex('precipitation',e)??amt(e):amt(e);HR[e]={r:v==null?null:v<.05?0:v,ms:typeof o==='number'};if(v!=null){r+=v;rn++}}if(rn<2)r=rn?r*2:null;
+  q.r=r==null?null:r<.05?0:r;q.ms=k<0&&ms===2;
+  const I=[a,a+3600,b].map(e=>{const o=e<=nw?ob?.[e]:null,m=mt?.[e];return{w:o?.w??m?.w??ex('wind_speed_10m',e),g:o?.g??m?.g??(o?null:ex('wind_gusts_10m',e)),d:o?.d??m?.d??ex('wind_direction_10m',e),T:o?.T??m?.T??ex('temperature_2m',e),h:m?.h??ex('relative_humidity_2m',e)}});
+  /* past three days Met Éireann issues values three to six hours apart, so fill between them */
+  for(const f of['w','T','h','d'])I.forEach((v,i)=>{if(v[f]!=null||!mt)return;let lo=null,hi=null;for(let s=1;s<=6;s++){lo??=mt[a+i*3600-s*3600]?.[f]!=null?[s,mt[a+i*3600-s*3600][f]]:null;hi??=mt[a+i*3600+s*3600]?.[f]!=null?[s,mt[a+i*3600+s*3600][f]]:null}if(lo&&hi&&(f!=='d'))v[f]=(lo[1]*hi[0]+hi[1]*lo[0])/(lo[0]+hi[0]);else if(f==='d'&&(lo||hi))v[f]=(lo||hi)[1]});
+  [a,a+3600,b].forEach((e,i)=>HP[e]??=I[i]);
+  const av=f=>{const v=I.map(o=>o[f]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};q.w=av('w');q.T=av('T');if(q.w==null&&q.T==null&&q.r==null){if(k>0)break;q.none=1}
+  const G=I.map(o=>o.g).filter(v=>v!=null);q.g=G.length?Math.max(...G):null;let u=0,v=0;for(const o of I)if(o.d!=null){u+=Math.sin(o.d*Math.PI/180);v+=Math.cos(o.d*Math.PI/180)}q.d=u||v?(Math.atan2(u,v)*180/Math.PI+360)%360:null;
+  const wb=wetb(q.T,av('h'));q.ty=wb==null?'':wb<SNOW?'snow':wb<SLEET?'sleet':'';
+  let dl=0;for(let s=a+300;s<b;s+=600)if(sunUp(s,here)>-.83)dl+=10;q.dl=dl;const S=hr.map(e=>{const x=ex('sunshine_duration',e);if(x!=null)return x/60;const m=mt?.[e]?.s,el=sunUp(e-1800,here);if(el<2)return 0;if(m==null||(mt[e-3600]==null&&mt[e+3600]==null))return null;return 60*clamp((m/(1000*Math.pow(Math.sin(el*Math.PI/180),1.15))-.33)/.6,0,1)});hr.forEach((e,i)=>{let d=0;for(let z=e-3300;z<e;z+=600)if(sunUp(z,here)>-.83)d+=10;HS[e]={d,s:d?S[i]==null?null:Math.min(d,Math.round(S[i])):0}});q.s=!dl?0:S[0]==null&&S[1]==null?null:Math.min(dl,Math.round((S[0]??S[1])+(S[1]??S[0])));
+  q.th=hr.some(e=>ex('weather_code',e)>=95);
+  if(k>=0){const ix=hr.map(e=>row.get(e-3600)).filter(v=>v!=null);const MM=D.mem?.o,L=[];if(MM)for(const m in MM){const v=MM[m].map(s=>{const x=hr.map(e=>s[(e-D.mem.t0)/3600]);return x.some(y=>y==null)?null:x[0]+x[1]}).filter(x=>x!=null);if(v.length>2)L.push(v)}
+   if(D.S&&ix.length&&(ix.length===2||k===0)&&ix.at(-1)<D.S.K){let c=0;for(let i=0;i<D.S.N;i++)if(ix.some(j=>D.S.W[i*D.S.K+j]))c++;q.p=c/D.S.N;if(k===0&&D.p1!=null&&b-nw>=3000)q.p=Math.max(q.p,Math.min(D.p1,1))}else if(L.length)q.p=L.reduce((a,v)=>a+v.filter(x=>x>=.1).length/v.length,0)/L.length;else if(D.met?.[b]?.p!=null)q.p=D.met[b].p;
+   if(L.length){const all=L.flatMap(v=>v.map(x=>[x,1/L.length/v.length])).sort((a,b)=>a[0]-b[0]);let c=0;for(const[x,w]of all){c+=w;if(c>=.9){q.mx=Math.max(x,q.r||0);break}}}}
+  out.push(q)}
+ while(out.length&&out[0].none)out.shift();GH={HR,HP,HS};return out}
+const gday=t=>dk(t)===dk(now)?'Today':dn(t)+' '+new Date(t*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:'Europe/Dublin'});
+/* everything the loupe shows for one moment: wind and temperature at that minute, rain and sunshine for the hour it falls in */
+function gat(t){const{HR,HP,HS}=GH,i=Math.floor(t/3600)*3600,f=(t-i)/3600,a=HP[i]||{},b=HP[i+3600]||{},mix=k=>a[k]==null?b[k]??null:b[k]==null?a[k]:a[k]*(1-f)+b[k]*f,e=i+3600,c=Math.floor((t-1800)/3600)*3600+3600,g=(t-1800)/3600-Math.floor((t-1800)/3600),ease=(M_,k)=>{const x=M_[c]?.[k],y=M_[c+3600]?.[k];return x==null&&y==null?null:(x??y)*(1-g)+(y??x)*g},G=[a.g,b.g].filter(v=>v!=null);let u=0,v=0;for(const[o,w]of[[a,1-f],[b,f]])if(o.d!=null){u+=Math.sin(o.d*Math.PI/180)*w;v+=Math.cos(o.d*Math.PI/180)*w}
+ const T=mix('T'),wb=wetb(T,mix('h'));return{i,T,w:mix('w'),g:G.length?Math.max(...G):null,d:u||v?(Math.atan2(u,v)*180/Math.PI+360)%360:null,r:HR[e]?.r??null,ms:HR[e]?.ms,s:HS[e]?.s??null,dl:HS[e]?.d||0,ty:wb==null?'':wb<SNOW?'snow':wb<SLEET?'sleet':'',br:2*(ease(HR,'r')||0),bs:2*(ease(HS,'s')||0),th:(D.ex?.hourly?.weather_code?.[(e-D.ex.hourly.time[0])/3600]??0)>=95}}
+/* chance of rain in one hour: this page's own while it has one, then the ensembles */
+function gch(i){const h=D.H?.find(h=>h.t===i);if(h?.p[0]!=null)return h.p[0];if(D.mem?.o){const f=frac(D.mem,i+3600,.1);if(f!=null)return f}return D.met?.[i+3600]?.p??null}
+const gnow=()=>SNAP?now:Date.now()/1e3,gm=()=>parseFloat(getComputedStyle($('gw')).getPropertyValue('--m'))||20,PXS=16/7200,DPM=.9;
+function glance(keep){const B=D?blocks():[],on=B.some(q=>q.T!=null||q.w!=null);$('glance').hidden=!on;$('old').hidden=on;$('combo').querySelector('.gh p').classList.toggle('no',!on);if(!on){GB=null;return}const R=$('gr');GB=B;TLAST='';
+ const n=B.length,TW=n*16;let sh='',mid='',lb='';for(let i=0;i<n;){let j=i;while(j<n&&dk(B[j].t)===dk(B[i].t))j++;if(i)mid+=`<path d="M${i*16} 1v167" stroke="#8a94a0"/>`;if(j-i>3||j===n)lb+=`<text x="${i*16+6}" y="180">${gday(B[i].t)}</text>`;i=j}
+ B.forEach((q,i)=>{if(sunUp(q.t+3600,here)<-.83)sh+=`M${i*16} 1h16v162h-16z`});
+ const bar=(k,f,o)=>{let d='';B.forEach((q,i)=>{const l=glv(k,q[f]);if(l>.02){const h=Math.max(2,l*54);d+=`M${(i*16+o*16/3).toFixed(2)} 163v-${h.toFixed(1)}h5.33v${h.toFixed(1)}z`}});return`<path d="${d}" fill="url(#g-${k})" shape-rendering="crispEdges"/>`};
+ const pt=B.map((q,i)=>q.T==null?null:[i*16+8,163-54*glv('temp',q.T)]).filter(Boolean),cv2=gcurve(pt),days={};B.forEach((q,i)=>{if(q.T!=null)(days[dk(q.t)]=days[dk(q.t)]||[]).push(i)});
+ const us=[],put=(i,up)=>{const x=i*16+8,y=163-54*glv('temp',B[i].T);if(us.some(u=>Math.abs(u-x)<40))return'';us.push(x);return`<text data-x="${x}" x="${x}" y="${(up?Math.max(13,y-7):Math.min(160,y+16)).toFixed(1)}" text-anchor="middle">${Math.round(B[i].T)}°</text>`},ext=(v,s)=>v.reduce((a,b)=>s*B[b].T>s*B[a].T?b:a);let hl='';
+ for(const d of Object.values(days))if(d.length>5)hl+=put(ext(d,1),1);for(const d of Object.values(days))if(d.length>5)hl+=put(ext(d,-1),0);
+ const defs=Object.entries(GC).map(([k,c])=>`<linearGradient id="g-${k}" gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" y2="163"><stop offset="0" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient>`).join('');
+ R.innerHTML=`<svg id="gi" width="${TW}" height="190" viewBox="0 0 ${TW} 190" aria-hidden="true"><defs>${defs}</defs><path d="${sh}" fill="#f1f3f5"/><path d="M0 1H${TW}" stroke="#e3e6ea"/>${bar('rain','r',0)}${bar('wind','w',1)}${bar('sun','s',2)}<path d="M0 163H${TW}" stroke="#c3c8d0"/>${mid}<g id="gnl"><path d="M0 1V163" stroke="#4b5563" stroke-width="1.25" stroke-dasharray="3 3"/><text x="4" y="13" font-size="11.5" font-weight="600" fill="#4b5563" stroke="#fff" stroke-width="3" paint-order="stroke">Now</text></g><path d="${cv2}" fill="none" stroke="#fff" stroke-width="4.5"/><path d="${cv2}" fill="none" stroke="#111827" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g id="ghl" font-size="12" font-weight="700" fill="#111827" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${hl}</g><g font-size="12.5" font-weight="600" fill="#4b5563">${lb}</g></svg>`;
+ if(!keep||TF||!TT){TT=gnow();TF=true}TT=clamp(TT,GB[0].t,gend());needle();gframe()}
+let GLD=false;const gend=()=>GB.at(-1).t+6600;
+function needle(){if(GB&&$('gnl'))$('gnl').setAttribute('transform',`translate(${((gnow()-GB[0].t)*PXS).toFixed(2)} 0)`)}
+setInterval(()=>{if(!GB||SNAP||document.hidden)return;const c=GB.find(q=>q.now);if(c&&gnow()>=c.t+7200)return glance(true);needle();if(TF){TT=gnow();gframe()}},1e4);
+/* the dial, the graph, the loupe and the figures are all drawn from one time, in one frame */
+const LBL=new Map(),glab=t=>{let l=LBL.get(t);if(!l){const h=hm(t);l=h==='00:00'?[gday(t)==='Today'?dn(t)+' '+new Date(t*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:'Europe/Dublin'}):gday(t),1]:[h,0];if(LBL.size>600)LBL.clear();LBL.set(t,l)}return l};
+function gdial(){const c=$('gc'),W=c.clientWidth,H=62,d=Math.min(3,devicePixelRatio||1);if(!W)return;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const x=c.getContext('2d'),X=gm()+34.5,k=DPM/60,mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`,A=[138,147,158],I=[17,24,39],S=[75,85,99];
+ x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.textAlign='center';const a=Math.max(GB[0].t,Math.floor((TT-(X+40)/k)/600)*600),b=Math.min(gend(),TT+(W-X+40)/k);
+ for(let t=Math.ceil(a/600)*600;t<=b;t+=600){const px=X+(t-TT)*k,q=px-X,n=Math.exp(-q*q/900),hr=t%3600===0;x.strokeStyle=mix(hr?S:A,I,n);x.lineWidth=1+.5*n;x.beginPath();x.moveTo(px,H);x.lineTo(px,H-(hr?11:t%1800===0?8:5)-6*n);x.stroke();if(!hr)continue;const[l,day]=glab(t);x.font=`${day?700:600} ${(14+3*n).toFixed(2)}px Inter,sans-serif`;x.fillStyle=mix(day?I:S,I,n);x.fillText(l,px,24)}
+ x.fillStyle='#111827';x.beginPath();x.moveTo(X-5,30);x.lineTo(X+5,30);x.lineTo(X,38);x.closePath();x.fill();x.fillRect(X-.625,36,1.25,H-36)}
+function gframe(){if(!GB)return;const X=gm()+34.5,x0=(TT-GB[0].t)*PXS,q=gat(TT);$('gi').style.transform=`translate3d(${(X-x0).toFixed(3)}px,0,0)`;gdial();mapAt();
+ let wy=134.5;[['rain',q.br,q.r],['wind',q.w,q.w],['sun',q.bs,q.s]].forEach(([k,lv,v],n)=>{const h=glv(k,lv)*54,top=163-h,ins=top<29,b=$('lb'+n),I=$('li'+n),t=$('ln'+n),u=$('lu'+n),tx=v==null?'–':k==='rain'?v<.05?'0':v<9.95?v.toFixed(1):''+Math.round(v):''+Math.round(v),z=tx==='0'||tx==='–',on=k==='sun'?'#3d2a00':'#fff';
+  b.setAttribute('y',(h>1?top:163).toFixed(2));b.setAttribute('height',h>1?h.toFixed(2):0);I.setAttribute('fill',h>13?(k==='sun'?'#5c3d00':'#fff'):k==='rain'?'#2f78c4':k==='wind'?'#7d838c':'#c98500');I.setAttribute('opacity',h>13?.85:z?.45:.8);const y=ins?top+14:Math.min(top-14.5,134.5);if(n===1)wy=y;if(t.textContent!==tx)t.textContent=tx;t.setAttribute('y',y.toFixed(2));t.setAttribute('fill',ins?on:z?'#6b7280':'#111827');u.setAttribute('y',(y+10).toFixed(2));u.setAttribute('fill',ins?on:z?'#6b7280':'#4b5563')});
+ $('lh').setAttribute('y2',Math.max(0,wy-13).toFixed(2));const T=$('lt');T.setAttribute('visibility',q.T==null?'hidden':'visible');T.setAttribute('transform',`translate(0 ${clamp(163-54*glv('temp',q.T),12,152).toFixed(2)})`);const tt=Math.round(q.T??0)+'°C';if($('ltt').textContent!==tt)$('ltt').textContent=tt;
+ for(const l of $('ghl').children){const x=+l.dataset.x+X-x0;l.style.opacity=x>X-46&&x<X+92?0:1}
+ /* words change only when they need to */
+ const at=Math.round(TT/60)*60,nowish=Math.abs(TT-gnow())<45,key=at+'|'+nowish;if(key===TLAST)return;TLAST=key;Object.assign(q,gat(at));$('gt').textContent=hm(at);$('gd').textContent=nowish?'Now':dk(at)===dk(now)?'Today':dn(at,'long')+' '+new Date(at*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:'Europe/Dublin'});$('gb').style.visibility=nowish?'hidden':'visible';
+ const cd=['N','NE','E','SE','S','SW','W','NW'],hh=`${hm(q.i)}–${hm(q.i+3600)}`,gone=q.i+3600<=gnow(),p=nowish&&D.p1!=null?D.p1:gch(q.i);$('grn').textContent=(q.r>=.05&&q.ty?q.ty[0].toUpperCase()+q.ty.slice(1):'Rain')+(q.th&&!gone?', thunder possible':'');
+ $('grl').textContent=gone?(q.ms?`measured at ${D.ob?.n}`:`model estimate, ${hh}`):p==null?hh:`${pc(p)} chance, ${nowish&&D.p1!=null?'next hour':hh}`;$('grv').textContent=q.r==null?'–':`${q.r<9.95?q.r.toFixed(1):Math.round(q.r)} mm`;
+ $('gwl').innerHTML=(q.g!=null&&q.g>q.w+3?`gusts ${Math.round(q.g)}, `:'')+(q.d==null?'':`from ${cd[Math.round(q.d/45)%8]}<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><g transform="rotate(${Math.round(q.d+180)} 7 7)"><path d="M7 12.5V1.8M3.2 5.6 7 1.8l3.8 3.8" fill="none" stroke="#4b5563" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`);$('gwv').textContent=q.w==null?'–':`${Math.round(q.w)} km/h`;
+ $('gsl').textContent=q.dl?`of ${q.dl} possible, ${hh}`:'dark';$('gsv').textContent=q.s==null?'–':`${q.s} min`;const fl=q.T!=null&&q.w>5&&q.T<=10?Math.round(13.12+.6215*q.T-11.37*q.w**.16+.3965*q.T*q.w**.16):null;$('gtl').textContent=fl!=null&&fl<Math.round(q.T)?`feels like ${fl}°`:'';$('gtv').textContent=q.T==null?'–':`${Math.round(q.T)}°C`}
+const gsay=()=>$('gr').setAttribute('aria-valuetext',`${$('gd').textContent} ${$('gt').textContent}. ${['gr','gw','gs','gt'].map((k,i)=>`${['Rain','Wind','Sunshine','Temperature'][i]} ${$(k+'v').textContent}`).join(', ')}`);
+/* a flick slows down smoothly and ends exactly on a ten-minute mark, or on the present */
+function glide(to,ms,home){if(playing)toggle(false);cancelAnimationFrame(TAN);if(!GB)return;const lo=GB[0].t,hi=gend(),n0=gnow();let end=clamp(Math.round(to/600)*600,lo,hi);if(home||(home!==false&&Math.abs(to-n0)<240)){end=n0;home=true}TF=!!home;const from=TT,t0=performance.now(),done=()=>{GLD=false;TT=TF?gnow():end;gframe();gsay()};if(still)return done();GLD=true;
+ const step=t=>{const k=Math.exp(-Math.max(0,t-t0)/ms);if(k<.0008||Math.abs((end-from)*k)*DPM/60<.02)return done();TT=end-(end-from)*k;gframe();TAN=requestAnimationFrame(step)};TAN=requestAnimationFrame(step)}
+function grab(el,spp){let id=null,x0,y0,t0,lx,lt,v,on,was,stop;el.addEventListener('pointerdown',e=>{if(!GB||id!=null||e.button>0)return;if(playing)toggle(false);id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}cancelAnimationFrame(TAN);was=TF;stop=GLD;GLD=false;x0=lx=e.clientX;y0=e.clientY;t0=TT;lt=e.timeStamp;v=0;on=false});
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==id||!GB)return;/* a mostly vertical swipe belongs to the page */if(!on){const dx=Math.abs(e.clientX-x0);if(dx<6||dx<Math.abs(e.clientY-y0))return;on=true;TF=false;x0=lx=e.clientX;lt=e.timeStamp;return}const dt=Math.max(1,e.timeStamp-lt),lo=GB[0].t,hi=gend();v=v*.7+.3*(lx-e.clientX)*spp/dt;lx=e.clientX;lt=e.timeStamp;let t=t0+(x0-e.clientX)*spp;if(t<lo)t=lo;if(t>hi)t=hi;TT=t;cancelAnimationFrame(TAN);TAN=requestAnimationFrame(gframe)});
+ const up=e=>{if(e.pointerId!==id)return;id=null;if(!on){/* touching a moving dial just stops it */if(!stop&&e.type==='pointerup'&&Math.hypot(e.clientX-x0,e.clientY-y0)<6)return glide(TT+(e.clientX-el.getBoundingClientRect().left-gm()-34.5)*spp,160);return glide(t0,120,was)}if(e.type!=='pointerup'||e.timeStamp-lt>80)v=0;glide(TT+v*325,325)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{if(!GB||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();cancelAnimationFrame(TAN);TF=false;TT=clamp(TT+e.deltaX*spp,GB[0].t,gend());gframe()},{passive:false})}
+{const mixc=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join(''),N={rain:['1','3+','#fff','#fff'],wind:['40','70+','#111827','#fff'],sun:['40','60','#111827','#111827']},ic=(k,x,y,f)=>`<path transform="translate(${x} ${y}) scale(.0625)" fill="${f}" d="${GI[k]}"/>`;
+ const key=k=>k==='temp'?`<svg width="81" height="26" viewBox="0 0 81 26" aria-hidden="true"><path d="M0 0h27v26H0z" fill="#111827"/>${ic(k,5.5,5,'#fff')}<path d="M27 17C41 17 45 8 57 8S71 15 81 15" fill="none" stroke="#111827" stroke-width="2"/></svg>`:`<svg width="81" height="26" viewBox="0 0 81 26" role="img" aria-label="Colour deepens to ${N[k][0]} and ${N[k][1]} ${GU[k]}${k==='wind'?'':' an hour'}"><path d="M0 0h27v26H0z" fill="${GC[k][0]}"/><path d="M27 0h27v26H27z" fill="${mixc(GC[k][0],GC[k][1],2/3)}"/><path d="M54 0h27v26H54z" fill="${GC[k][1]}"/>${ic(k,5.5,5,GC[k][2])}<g font-size="11.5" font-weight="700" text-anchor="middle"><text x="40.5" y="17" fill="${N[k][2]}">${N[k][0]}</text><text x="67.5" y="17" fill="${N[k][3]}">${N[k][1]}</text></g></svg>`;
+ $('gv').innerHTML=[['rain','Rain','gr'],['wind','Wind','gw'],['sun','Sunshine','gs'],['temp','Temperature','gt']].map(([k,n,i])=>`<div>${key(k)}<div><b id="${i}n">${n}</b><span id="${i}l"></span></div><strong id="${i}v">–</strong></div>`).join('');
+ $('gl2').innerHTML=`<svg width="69" height="162" viewBox="0 1 69 162" aria-hidden="true">${['rain','wind','sun'].map((k,n)=>`<rect id="lb${n}" x="${n*23}" y="163" width="23" height="0" fill="url(#g-${k})"/><path id="li${n}" transform="translate(${n*23+6} 149) scale(.04297)" d="${GI[k]}"/><g text-anchor="middle"><text id="ln${n}" x="${n*23+11.5}" y="134" font-size="12" font-weight="700" letter-spacing="-.3"></text><text id="lu${n}" x="${n*23+11.5}" y="145" font-size="9" font-weight="500">${GU[k]}</text></g>`).join('')}<path/><line id="lh" x1="34.5" x2="34.5" y1="0" y2="60" stroke="#111827" stroke-width="1.25"/><g id="lt"><rect x="72" y="-9" width="42" height="18" rx="9" fill="#111827" stroke="#fff" stroke-width="2"/><text id="ltt" x="93" y="4.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff"></text></g></svg>`;
+ grab($('gr'),1/PXS);grab($('gc'),60/DPM);$('gb').onclick=()=>glide(gnow(),260,true);
+ $('gr').addEventListener('keydown',e=>{const d={ArrowRight:600,ArrowUp:600,ArrowLeft:-600,ArrowDown:-600,PageUp:21600,PageDown:-21600}[e.key];if(!GB||(!d&&e.key!=='Home'))return;e.preventDefault();if(e.key==='Home')glide(gnow(),260,true);else glide((d>0?Math.floor(TT/600):Math.ceil(TT/600))*600+d,90,false)});
+ let ww=0;new ResizeObserver(()=>{const w=$('gr').clientWidth;if(w&&w!==ww){ww=w;gframe()}}).observe($('gr'));document.fonts?.ready.then(()=>GB&&gdial())}
+
+/* load */
+let seq=0,RAD=null,GR=null,GOK=true;
+const ok=p=>p.then(v=>v,()=>null);
+async function radar(){const m=await get(RV),l=m.radar.past.slice(-7);const o=(await Promise.all(l.map(f=>ok(field(m.host,f))))).filter(Boolean);if(!o.length)throw 0;return o}
+async function grid(){let c;try{c=JSON.parse(localStorage.getItem('rain-grid-lab1'));if(c&&!SNAP&&c.at>Date.now()-72e5){GOK=true;return c.g}}catch(e){}
+ const[a,b]=await Promise.all(GRID.map(u=>ok(get(u))));if(!a&&!b)return null;const out=[],ids=M.ids.slice(0,3),t0=(a||b)[0].hourly.time[0],kv=(q,k,i)=>{const v=DET.slice(0,2).map(m=>b?.[q]?.hourly[k+'_'+m]?.[i]).filter(v=>v!=null);return v.length?v.reduce((x,y)=>x+y)/v.length:null},s=GP.map((_,i)=>({...series(a?.[i],[MEAN[0]]),...series(b?.[i],DET.slice(0,2))}));
+ for(let i=1;i<240;i++){const t=t0+i*3600,wb=GP.map((_,q)=>wetb(kv(q,'temperature_2m',i),kv(q,'relative_humidity_2m',i)));out.push({t:t-3600,w:wb.every(v=>v!=null)?wb.map(v=>+v.toFixed(1)):null,h:GP.map((_,q)=>(b?.[q]?.hourly['hail_'+DET[1]]?.[i]||0)>0?1:0),p:s.map(o=>{const f=feats(o,ids,t,1);return f?+sig(aged(lin(M.g3,f),(t-now)/3600)).toFixed(3):null})})}
+ for(let i=out.length;i--;)if(out[i].p.filter(v=>v!=null).length<NX*NY*.8)out.splice(i,1);else{const v=out[i].p.filter(v=>v!=null),m=v.reduce((a,b)=>a+b)/v.length;out[i].p=out[i].p.map(x=>x??m)}
+ if(!out.length)return null;GOK=!!(a&&b);
+ try{if(!SNAP&&a&&b)localStorage.setItem('rain-grid-lab1',JSON.stringify({at:Date.now(),g:out}))}catch(e){}return out}
+function frames(){FR=[];(RAD||[]).forEach(r=>FR.push({k:'radar',t:r.t,r}));D.r0=FR.length-1;let end=now;if(RAD)for(let n=1;n<=6;n++){end=RAD.at(-1).t+n*600;FR.push({k:'radar',t:end,r:RAD.at(-1),n})}
+ (GR||[]).filter(f=>f.t>=end-600&&f.t<now+240*3600).forEach(f=>FR.push({k:'grid',t:f.t,p:f.p}));$('t').max=Math.max(0,FR.length-1);axis();if(FR.length)setF(Math.max(0,D.r0));else paint()}
+function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H){h.b??=[...h.p];h.p=[...h.b];if(h.b[0]!=null&&h.t+3600>now&&h.t<now+10800){h.p[0]=given(h.b[0],Math.max(now,h.t+1200),15);for(let q=1;q<4;q++)h.p[q]=Math.min(h.p[q-1],h.b[q]*(h.b[0]?Math.min(3,h.p[0]/h.b[0]):1))}}
+ const R=D.H.filter(h=>h.p[0]!=null&&h.t+3600>now+600).slice(0,48);D.rows=R;D.S=null;D.p1=null;
+ if(R.length>3){const mg=R.map(r=>r.b?.[0]??r.p[0]),e0=R[0].t+3600,rem=(e0-now)/3600,a=hourP(D.N0,R[0].z,now,e0);if(a!=null)mg[0]=a;mg[0]=1-Math.pow(1-mg[0],clamp(rem,.15,1));
+  D.p1=hourP(D.N0,rem>=.5?R[0].z:R[1].z,now,now+3600)??(rem>=.5?R[0].b?.[0]:R[1].b?.[0]);D.p1=given(D.p1,now,15);/* the hour cannot be less likely than any moment inside it */if(D.p1!=null&&D.N?.length)D.p1=Math.max(D.p1,...[0,5,10,15,20,25,30,35,40,45,50,55,60].map(m=>terp(now+m*60,D.N.map(n=>n.t),D.N.map(n=>n.p))));mg[0]=given(mg[0],now,15);for(let k=1;k<4&&k<mg.length;k++)mg[k]=given(mg[k],R[k].t+1200);D.S=paths(mg);D.j3=clamp(R.findIndex(r=>r.t+3600>=now+2.5*3600)+1,1,R.length)}
+ hourCurve();ballot()}
+async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);if(fresh||!RAD){try{RAD=await radar()}catch(e){RAD=null}}
+ const[det,mean,mem,met,ex,ob]=await Promise.all([ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),ok(get(U.met,'text')),ok(get(EXU(here))),ok(past(here))]);if(id!==seq)return;
+ D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),mw:metNow(met),ex,ob,R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,53.4,-8):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
+ const same=GB&&here._g===1;here._g=1;derive();glance(same);
+ const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
+ $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
+ if(got.length<3){D.N=[];D.N0=[];D.S=null;hourCurve();$('say').textContent=RAD?'The forecast models are not loading':'The weather feeds did not answer';$('why').textContent=(RAD?'The map still shows live radar, but the chances need the models. ':'')+'Trying again in a minute.';for(const n of['n1','n2','n3'])$(n).textContent='–';for(const c of['c1','c2','c6','c3']){delete plots[c];$(c).innerHTML=''}for(const r of['r1','r2','r6','r3'])$(r).textContent='Waiting for the forecast models.';$('wr').textContent='';$('days').innerHTML='';$('place').textContent=here.n;frames();window.READY=1;setTimeout(()=>{if(id===seq)load()},6e4);return}
+ words();charts();frames();if(!GR||fresh){GR=await ok(grid());if(id===seq){const k=pos;frames();setF(k)}if((!GR||!GOK)&&!SNAP)setTimeout(async()=>{if(id!==seq)return;const v=await ok(grid());if(v)GR=v;if(v&&id===seq){const k=pos;frames();setF(k)}},2e4)}
+ window.READY=1}
+function go(p){here=p;try{localStorage.setItem('rain-place',JSON.stringify(p))}catch(e){}$('hits').innerHTML='';$('q').value='';di=0;load()}
+const km=(a,b)=>Math.hypot((a.la-b.la)*111,(a.lo-b.lo)*66);
+function pick(la,lo,n){if(SNAP){const s=SNAP.places.reduce((a,b)=>km(a,{la,lo})<km(b,{la,lo})?a:b);return go(s)}
+ if(!n){const t=T.map(t=>({n:t[0],d:km({la:t[1],lo:t[2]},{la,lo})})).concat({n:'Newbridge',d:km({la:53.182,lo:-6.797},{la,lo})}).sort((a,b)=>a.d-b.d)[0];n=t.d<5?t.n:`${Math.round(t.d)} km from ${t.n}`}go({n,la,lo})}
+$('map').onclick=e=>{if(GL||$('map').classList.contains('zoom'))return;const q=$('map').getBoundingClientRect(),[la,lo]=inv((e.clientX-q.left)/q.width*MW,(e.clientY-q.top)/q.height*MH);pick(la,lo)};
+$('loc').onclick=()=>{if(!navigator.geolocation)return say('This browser will not share a location. Search or tap the map.');navigator.geolocation.getCurrentPosition(p=>{const{latitude:a,longitude:b}=p.coords;if(a<G.S||a>G.N||b<G.W||b>G.E)return say('You seem to be outside Ireland. Search or tap the map.');pick(a,b,SNAP?null:'Your location')},()=>say('Location is blocked here. Search or tap the map.'))};
+const say=t=>{$('hits').innerHTML=`<p>${esc(t)}</p>`};
+let qt=0;async function find(v){const w=v.trim().toLowerCase();if(w.length<2){$('hits').innerHTML='';return}let r=[];if('newbridge droichead nua'.includes(w))r.push({n:'Newbridge, Co. Kildare',la:53.1819,lo:-6.7967});
+ if(SNAP)r=SNAP.places.filter(p=>p.n.toLowerCase().includes(w));else{const q=c=>ok(raw(`https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&countryCode=${c}&name=${encodeURIComponent(v.trim())}`));const[a,b]=await Promise.all([q('IE'),q('GB')]);if($('q').value!==v)return;
+  for(const x of[...(a?.results||[]),...(b?.results||[]).filter(x=>x.admin1==='Northern Ireland')])r.push({n:[x.name,(x.admin2||x.admin1||'').replace(/^County /,'Co. ')].filter(Boolean).join(', '),la:x.latitude,lo:x.longitude})}
+ if(!r.length)return say(SNAP?`This saved copy has ${SNAP.places.map(p=>p.n.split(',')[0]).join(', ')}.`:'No match in Ireland. Try another spelling, or tap the map.');
+ $('hits').innerHTML=r.slice(0,7).map((p,i)=>`<button type="button" data-i="${i}">${esc(p.n)}</button>`).join('');$('hits').onclick=e=>{const b=e.target.closest('button');if(b)go(r[+b.dataset.i])}}
+$('q').oninput=e=>{clearTimeout(qt);const v=e.target.value;qt=setTimeout(()=>find(v),250)};$('f').onsubmit=e=>{e.preventDefault();const b=$('hits').querySelector('button');if(b)b.click();else find($('q').value)};
+
+if(!still)requestAnimationFrame(wloop);
+(async()=>{score();art();icon();for(const i of['c1','c2','c3','c4','c5','c6'])ro.observe($(i));ro.observe($('map'));size();
+ try{await raw(RV)}catch(e){const s=await ok(raw('../snap.json'));if(s){SNAP=s;now=s.time;here=s.places.find(p=>km(p,here)<3)||s.places[0];$('note').hidden=false;$('note').textContent=`Saved copy from ${dn(now)} ${hm(now)}, for ${s.places.map(p=>p.n.split(',')[0]).join(', ')}. This preview can't fetch live weather.`}}
+ if(!SNAP)zoomMap();await load();
+ if(!SNAP)setInterval(()=>{if(!document.hidden)load(true)},6e5)})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
