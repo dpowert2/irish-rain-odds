@@ -210,17 +210,17 @@ html,body{height:100%;overflow:hidden;background:#fff;overscroll-behavior:none}[
 @media(min-width:1000px) and (min-height:600px) and (max-width:1199px) and (orientation:landscape){#ans{padding-right:28px}#v-hour .nums{position:static;width:auto;grid-column:1/-1;margin-top:16px!important}}
 @media not all and (min-width:1000px) and (min-height:600px) and (orientation:landscape){#stage{overflow:clip}}
 /* ---- key, and the one-time scroll cue */
-.key{flex:none;height:30px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left));border-top:1px solid #e3e6ea;background:#fff;font-size:12.5px;line-height:16px;font-weight:600;color:#374151;white-space:nowrap}.key span{display:flex;align-items:center;gap:6px}.key i{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center}.key i svg{width:13px;height:13px}.key b{width:20px;height:3px;border-radius:2px;background:#111827}
-#app[data-view=week] #gb{bottom:42px}#glance{position:relative}
+.key{flex:none;height:38px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left));border-top:1px solid #e3e6ea;background:#fff;font-size:12.5px;line-height:16px;font-weight:600;color:#374151;white-space:nowrap}.key span{display:flex;align-items:center;gap:6px}.key i{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center}.key i svg{width:13px;height:13px}.key b{width:20px;height:3px;border-radius:2px;background:#111827}
+#app[data-view=week] #gb{bottom:50px}#glance{position:relative}
 .cue{position:absolute;z-index:4;left:57%;top:calc(62px + (100% - 90px)*.4);display:flex;align-items:center;gap:7px;height:52px;padding:0 19px 0 12px;border-radius:26px;background:#fff;box-shadow:0 0 0 1px #d5d9df,0 5px 18px rgba(17,24,39,.2);font-size:14px;line-height:20px;font-weight:600;color:#111827;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.94);transition:opacity .26s,transform .26s var(--e),visibility 0s .26s}
-#cue-v{left:60%;top:auto;bottom:50px;transform:translate(-50%,0) scale(.94)}.cue.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition-delay:0s}#cue-v.on{transform:translate(-50%,0)}
+#cue-v{left:60%;top:auto;bottom:58px;transform:translate(-50%,0) scale(.94)}.cue.on{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition-delay:0s}#cue-v.on{transform:translate(-50%,0)}
 .cue .ch{width:32px;height:32px;overflow:visible}.cue .c1,.cue .c2{width:17px;height:17px;fill:none;stroke:#111827;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.6}.cue i{display:grid;gap:3px}.cue i svg{width:16px!important;height:16px!important}.cue span{margin-left:4px}
 .cue.on .ch{animation:cueh 4s ease-in-out 6}#cue-v.on .ch{animation-name:cuev}.cue.on .c1{animation:cue1 4s 6}.cue.on .c2{animation:cue2 4s 6}
 @keyframes cueh{0%,15%,80%,to{transform:translateX(4px)}40%,57%{transform:translateX(-4px)}}@keyframes cuev{0%,15%,80%,to{transform:translateY(4px)}40%,57%{transform:translateY(-4px)}}
 @keyframes cue1{0%,10%,48%,to{opacity:.35}22%,36%{opacity:1}}@keyframes cue2{0%,53%,86%,to{opacity:.35}62%,76%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.cue .ch,.cue svg{animation:none!important}}
 @media(orientation:landscape){#v-map>.key{grid-area:3/2/4/3;align-self:start}}
-@media(max-height:480px){.key{height:24px}#app[data-view=week] #gb{bottom:36px}#cue-v{bottom:34px}.cue{height:46px}}
+@media(max-height:480px){.key{height:30px}#app[data-view=week] #gb{bottom:42px}#cue-v{bottom:40px}.cue{height:46px}}
 @media(orientation:portrait) and (max-height:600px){#v-map>.key{display:none}}
 @media(min-width:1000px) and (min-height:600px) and (orientation:landscape){.key{justify-content:flex-start;gap:30px;padding-inline:28px}[data-view=week] #v-map>.key,[data-view=details] #v-map>.key{opacity:0}#app[data-view=week] #gb{bottom:12px}#v-hour,#app[data-view=map] #v-hour{border-top:1px solid #e3e6ea}}
 </style>
