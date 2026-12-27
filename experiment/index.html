@@ -638,7 +638,7 @@ function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H)
  hourCurve();ballot()}
 async function load(fresh){const id=++seq;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);if(fresh||!RAD){try{RAD=await radar()}catch(e){RAD=null}}
  const[det,mean,mem,met,ex,ob]=await Promise.all([ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),ok(get(U.met,'text')),ok(get(EXU(here))),ok(past(here))]);if(id!==seq)return;
- D={s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),mw:metNow(met),ex,ob,R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,53.4,-8):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
+ D={r0:D?.r0,s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:parseMet(met),mw:metNow(met),ex,ob,R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,53.4,-8):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
  const same=GB&&here._g===1;here._g=1;derive();glance(same);
  const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push('Met Éireann');if(!RAD)miss.push('radar');
  $('src').textContent=miss.length?`Not available on this load: ${miss.join(', ')}. The odds use the rest.`:'All seven models, Met Éireann and the radar loaded.';
