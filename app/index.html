@@ -371,7 +371,9 @@ const raw=async(u,k)=>{if(!KEEP.test(u)||!self.caches)return raw0(u,k);let C=nul
  if(q&&Date.now()-at<54e4)return rd();
  try{const t=await raw0(u,'text'),v=k==='text'?t:JSON.parse(t);try{await C?.put(u,new Response(t,{headers:{'x-at':String(Date.now())}}))}catch(e){}return v}catch(e){if(q&&Date.now()-at<432e5){STALE=STALE?Math.min(STALE,at):at;return rd()}throw e}};
 const tidy=async()=>{try{const C=await caches.open('rain-odds');for(const r of await C.keys()){const q=await C.match(r);if(Date.now()-+(q.headers.get('x-at')||0)>864e5)await C.delete(r)}}catch(e){}};
-function saved(){const n=$('note'),t=STALE?`Showing the forecast saved at ${hm(STALE/1e3)}. The weather service is refusing requests for now.`:VLC?WARN:'';n.hidden=!t;if(n.textContent!==t)n.textContent=t}
+/* the radar counts as offline when no scan loads, or the newest is over half an hour old (they normally arrive every ten minutes) */
+let RLAST=0,ROUT=false;const radarFresh=o=>{const t=o?.at(-1)?.t||0;if(t)RLAST=t;ROUT=!SNAP&&(!t||Date.now()/1e3-t>1800);return ROUT?null:o};
+function saved(){const n=$('note'),r=ROUT&&navigator.onLine!==false?`Rain radar is offline${RLAST?`, last scan ${dk(RLAST)===dk(Date.now()/1e3)?'':dn(RLAST)+' '}${hm(RLAST)}`:''}. Showing the forecast instead.`:'',t=[r,STALE?`Showing the forecast saved at ${hm(STALE/1e3)}. The weather service is refusing requests for now.`:VLC?WARN:''].filter(Boolean).join(' ');n.hidden=!t;if(n.textContent!==t)n.textContent=t}
 const get=async(u,k)=>{if(!SNAP)return raw(u,k);const v=SNAP.res[u];if(v==null)throw Error('not saved');return k==='blob'?(b=>new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/png'}))(v):v};
 const RV='https://api.rainviewer.com/public/weather-maps.json';
 const MEAN=['google_weathernext3_ensemble_mean','dwd_icon_eu_eps_ensemble_mean','ecmwf_ifs025_ensemble_mean','google_weathernext2_ensemble_mean'],DET=[...(VLC?['meteofrance_arome_france_hd','icon_eu']:['knmi_harmonie_arome_europe','ukmo_uk_deterministic_2km']),'gfs_global'];
@@ -1117,7 +1119,7 @@ async function grid(){let c;try{c=JSON.parse(localStorage.getItem((VLC?'rain-gri
  if(!out.length)return null;GOK=!!(a&&b);
  try{if(!SNAP&&a&&b)localStorage.setItem((VLC?'rain-grid-vlc':'rain-grid-app1'),JSON.stringify({at:Date.now(),g:out}))}catch(e){}return out}
 function frames(){FR=[];(RAD||[]).forEach(r=>FR.push({k:'radar',t:r.t,r}));D.r0=FR.length-1;let end=now;if(RAD)for(let n=1;n<=6;n++){end=RAD.at(-1).t+n*600;FR.push({k:'radar',t:end,r:RAD.at(-1),n})}
- (GR||[]).filter(f=>f.t>=end-600&&f.t<now+240*3600).forEach(f=>FR.push({k:'grid',t:f.t,p:f.p}));$('t').max=Math.max(0,FR.length-1);axis();if(FR.length)setF(Math.max(0,D.r0));else paint()}
+ (GR||[]).filter(f=>f.t>=(RAD?end-600:now-7200)&&f.t<now+240*3600).forEach(f=>FR.push({k:'grid',t:f.t,p:f.p}));$('t').max=Math.max(0,FR.length-1);axis();if(FR.length)setF(Math.max(0,D.r0));else paint()}
 function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H){h.b??=[...h.p];h.p=[...h.b];if(h.b[0]!=null&&h.t+3600>now&&h.t<now+10800){h.p[0]=given(h.b[0],Math.max(now,h.t+1200),15);for(let q=1;q<4;q++)h.p[q]=Math.min(h.p[q-1],h.b[q]*(h.b[0]?Math.min(3,h.p[0]/h.b[0]):1))}}if(VLC)for(const h of D.H){const v=D.N.filter(n=>n.t>=h.t&&n.t<h.t+3600&&n.fr>0).map(n=>n.p);if(v.length&&h.p[0]!=null)h.p[0]=Math.max(h.p[0],...v)}
  const R=D.H.filter(h=>h.p[0]!=null&&h.t+3600>now+600).slice(0,48);D.rows=R;D.S=null;D.p1=null;
  if(R.length>3){const mg=R.map(r=>r.b?.[0]??r.p[0]),e0=R[0].t+3600,rem=(e0-now)/3600,a=hourP(D.N0,R[0].z,now,e0);if(a!=null)mg[0]=a;mg[0]=1-Math.pow(1-mg[0],clamp(rem,.15,1));
@@ -1125,7 +1127,7 @@ function derive(){D.N=D.N0.map(n=>({...n,p:given(n.p,n.t)}));for(const h of D.H)
  hourCurve();ballot()}
 setTimeout(tidy,2e4);
 async function load(fresh){const id=++seq;STALE=0;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here);const RP=fresh||!RAD?radar().catch(()=>null):RAD;
- const[rad,det,mean,mem,met,ex,ob]=await Promise.all([RP,ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),VLC?ok(vmet()):ok(get(U.met,'text')),ok(get(EXU(here))),ok(past(here))]);if(id!==seq)return;RAD=rad;saved();if(STALE)setTimeout(()=>{if(id===seq)load(true)},7e4);
+ const[rad,det,mean,mem,met,ex,ob]=await Promise.all([RP,ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),VLC?ok(vmet()):ok(get(U.met,'text')),ok(get(EXU(here))),ok(past(here))]);if(id!==seq)return;RAD=radarFresh(rad);saved();if(STALE)setTimeout(()=>{if(id===seq)load(true)},7e4);
  D={r0:D?.r0,s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:VLC?met?.met??null:parseMet(met),mw:VLC?met?.mw??null:metNow(met),ex,ob,R:RAD};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,...REG.c):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
  const same=GB&&here._g===1;here._g=1;derive();if(!same)NEW=1;glance(same);
  const got=Object.keys(D.s),miss=M.ids.filter(m=>!got.includes(m)).map(m=>NAME[m]);if(!D.met)miss.push(REG.mo);if(!RAD)miss.push('radar');
