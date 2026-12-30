@@ -282,9 +282,134 @@ html,body{height:100%;overflow:hidden;background:#fff;overscroll-behavior:none}[
 .dh{display:grid;grid-template-columns:84px minmax(0,1fr) 48px 92px;gap:10px;font-size:13px;color:var(--soft);padding:12px 10px 0}.dh span:nth-child(2){grid-column:2/4}.dh span:last-child{text-align:right}
 .sk{display:grid;gap:9px;margin-top:16px}.sk div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 34px 56px;gap:10px;align-items:center;font-size:14px}.sk .h{font-size:13px;color:var(--soft)}.sk .h b{font-weight:400;color:var(--soft)}.sk i{display:block;height:12px;border-radius:6px;background:var(--blue)}.sk b{color:var(--ink);text-align:right}.sk.one div{grid-template-columns:minmax(0,150px) minmax(0,1fr) 44px}@media(max-width:600px){.sk div{grid-template-columns:minmax(0,104px) minmax(0,1fr) 30px 58px}.sk.one div{grid-template-columns:minmax(0,118px) minmax(0,1fr) 44px}}
 footer{font-size:13px;color:var(--soft);max-width:90ch;padding:4px 4px 0}footer p+p{margin-top:8px}a{color:var(--deep)}
+/* All-island wind */
+#app { --teal:#086c65; --mist:#eef6f4; --rule:#dfe7e7 }
+#app[data-view=energy] #note, #eg:empty {display:none}
+#app[data-view=energy] #ew {
+ position:static; display:flex; align-items:center; gap:8px; order:-1; color:var(--teal);
+ margin:0 auto 0 0; padding:0; box-shadow:none; font-size:15px; letter-spacing:-.3px
+}
+#app #et {font-size:21px; letter-spacing:-.6px; gap:6px; font-weight:700}
+#et span {font-size:13px; font-weight:500}
+#v-energy[data-state=ready] #eh1 {
+ display:grid; grid-template-columns:1.12fr 1fr; margin:4px 0 16px;
+ font-size:18px; line-height:1.1; color:var(--soft); font-weight:500; min-height:0
+}
+#eh1 small {display:block; font-size:13px; line-height:18px; margin-bottom:3px; letter-spacing:0}
+#eh1 span+span {padding-left:20px; border-left:1px solid var(--rule)}
+#eh1 span b {font-size:clamp(29px,9vw,40px); letter-spacing:-.05em; font-weight:600}
+#eh1 span:first-child b {color:var(--teal)}
+#eg {font-size:12px; box-shadow:0 1px 5px #142b3712}
+#emap .in {top:50%; transform:translateY(-50%)}
+.mw #emap .in {top:auto; transform:none}
+#es {background:white}
+#es:active {cursor:grabbing}
+.ekl {flex-wrap:wrap; padding-block:8px; background:#f7f9fa}
+#el h2 {letter-spacing:-.025em; flex-wrap:wrap; gap:2px 10px}
+#el h2 em {letter-spacing:0}
+#el section {padding-bottom:18px; border-bottom:1px solid var(--rule)}
+#el .ecn, #el .edy {font-variant-numeric:tabular-nums}
+#el .ecn span {overflow-wrap:anywhere}
+#el .sub {line-height:1.5}
+#v-energy:not([data-state=ready]) :is(#emap,#es,.ekl,#el),
+#app:has(#v-energy:not([data-state=ready])) .mw #emap>* {display:none}
+#v-energy:not([data-state=ready]) #eh1 {padding:24px; background:var(--mist); border-radius:18px; font-size:19px}
+#eh1>span:only-of-type {display:block; font-size:15px}
+#eh1 button {display:block; background:var(--teal); color:white; padding:10px 18px; margin-top:14px; border-radius:22px; font-size:15px}
+@media(orientation:portrait){
+ #emap {height:clamp(236px,calc(100dvh - 292px - clamp(208px,100dvh - 560px,262px) - env(safe-area-inset-top) - max(0px,env(safe-area-inset-bottom) - 14px)),620px)}
+}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+ #el {grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 32px}
+ #el .vs {grid-column:1/-1}
+ #el h2 {font-size:17px}
+ .edy {grid-template-columns:88px 1fr 80px}
+ #el .ecn {grid-template-columns: minmax(84px,36%) 1fr 78px}
+ #v-energy .ekl {gap:10px 22px}
+}
+/* Shared navigation and forecast surfaces */
+#app {--deep:#086c65; --ink:#101f29; --border:var(--rule)}
+#bar a[aria-current], #app header #locb svg:first-child {color:var(--teal)}
+#ws button[aria-current] {background:var(--mist); color:var(--teal)}
+#ws button:after {background:var(--teal);height:3px; border-radius:3px; left:10%; right:10%}
+#ws button:focus-visible,#bar a:focus-visible {outline-color:var(--teal)}
+#app #play {background-color:var(--teal)}
+#app #note {font-size:13px; line-height:1.4; padding-block:7px}
+#app #ans, #app #v-storm h1 {letter-spacing:-.025em}
+#v-hour #say {letter-spacing:-.035em; text-wrap:pretty}
+#v-hour .nums b,#dl a>b {color:var(--teal)}
+#v-hour .nums {gap:10px}
+#v-hour .nums>div+div {border-left:1px solid var(--rule);padding-left:10px}
+#v-hour .vb button {border-radius:12px}
+#dl h3 {color:var(--teal);font-size:14px;letter-spacing:-.01em;margin:24px 0 6px}
+#dl h3:first-child {margin-top:8px}
+#dl a {min-height:60px; gap:10px; padding-block:10px; border-color:var(--rule);font-weight:500;letter-spacing:-.015em}
+#dl a>.symbol {color:var(--teal);width:21px;height:21px;flex:none}
+#dl a>b {flex-shrink:0}
+#dl a>b small {font-weight:400;letter-spacing:0}
+#dl a:active {background:var(--mist)}
+#app .read {background:#f2f6f7; border-radius:12px}
+#eb.no {visibility:hidden}
+@media(hover:hover){
+ #dl a:hover,#bar a:hover,#ws button:hover {color:var(--teal); background:var(--mist)}
+ #app button:not(:disabled):hover {filter:brightness(.96)}
+}
+@media(orientation:portrait){
+ #bar {background:rgba(255,255,255,.96);box-shadow:0 0 0 1px #12263112,0 6px 20px #1226311c;border-radius:23px}
+ #bar:before {display:none}
+ #bar a {position:relative;z-index:1;border-radius:17px;font-size:clamp(10px,2.75vw,12px);gap:3px}
+ #ind {border-radius:18px; background:#e1f1ed;box-shadow:none}
+ .sc {scroll-padding-bottom:var(--fb)}
+ #v-hour .nums {background:#f3f8f7; border-radius:16px; padding:14px}
+ #v-hour .nums b {font-size:clamp(22px,6.8vw,30px)}
+ #v-hour .nums span {font-size:12px}
+}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+ #bar {gap:2px;right:19px}
+ #bar a {padding-inline:clamp(7px,.8vw,14px);border-radius:12px;font-size:14px}
+ #bar a[aria-current] {background:var(--mist);box-shadow:none}
+ #bar a span:after {display:none}
+ #app header #locb {max-width:calc(100% - 368px)}
+ #app[data-view=energy] header#top {flex-direction:row;justify-content:flex-start; padding-top:12px;padding-bottom:8px;padding-right:385px}
+ #app[data-view=energy] #et {line-height:1.15;height:auto;align-items:baseline}
+ #v-energy[data-state=ready] #eh1 {grid-template-columns:1fr 1fr}
+ #app #v-hour .nums {top:5px}
+ #app #ans {min-height:100px}
+ #el .why {grid-column:2;grid-row:2}
+ #el .vs {grid-row:3}
+ #dl {max-width:780px}
+ #dl a {padding-inline:10px}
+ #dl h3 {padding-inline:10px}
+}
+@media(max-width:374px){
+ #dl a {font-size:14px;gap:6px}
+ #dl a>.symbol {display:none}
+ #app[data-view=energy] #ew {font-size:13px;gap:4px}
+ #app #et {font-size:18px}
+ #eh1 span+span {padding-left:10px}
+ #eh1 small {font-size:12px}
+ #v-hour .nums {padding:10px; gap:5px}
+ #v-hour .nums>div+div {padding-left:6px}
+}
+@media(prefers-reduced-transparency:reduce){#bar{background:#fff}}
+@media(min-width:1000px) and (max-width:1199px) and (min-height:600px) and (orientation:landscape){
+ #app[data-view=energy] header#top {flex-direction:column-reverse;gap:4px;padding-right:20px}
+}
+@media(min-width:1000px) and (min-height:600px) and (orientation:landscape){
+ #app:has(#v-energy:not([data-state=ready])) .mw #emap {display:none}
+}
+@media(orientation:portrait){
+ #app .sc {bottom:var(--fb);padding-bottom:18px;scroll-padding-bottom:12px}
+ #app #v-week {bottom:var(--fb)}
+ #v-week #cue-v {bottom:14px}
+}
+#eh1 .county b {font-size:clamp(16px,5vw,26px);overflow-wrap:anywhere;letter-spacing:-.03em}
+#v-energy[data-state=ready] #eh1 span {font-variant-numeric:tabular-nums}
+#app #es:focus-visible {outline:3px solid var(--teal)}
+
 </style>
 <div id="app" class="boot" data-view="map">
-<header id="top"><div id="timer"><p><button type="button" id="play" aria-label="Play or pause"></button><span id="gt"></span><span class="gs"><span id="gd"></span></span></p><a id="dt" href="#details"><svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg>Details</a></div><p id="et"></p><span id="ew">Whole island</span><button type="button" id="locb" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></svg><span id="hn"></span><svg width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></button></header>
+<header id="top"><div id="timer"><p><button type="button" id="play" aria-label="Play or pause"></button><span id="gt"></span><span class="gs"><span id="gd"></span></span></p><a id="dt" href="#details"><svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg>Details</a></div><p id="et"></p><span id="ew"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-2-5M5 16h9a3 3 0 1 1-3 3"/></svg>All-island wind</span><button type="button" id="locb" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M128,64a40,40,0,1,0,40,40A40,40,0,0,0,128,64Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,128Zm0-112a88.1,88.1,0,0,0-88,88c0,31.4,14.51,64.68,42,96.25a254.19,254.19,0,0,0,41.45,38.3,8,8,0,0,0,9.18,0A254.19,254.19,0,0,0,174,200.25c27.45-31.57,42-64.85,42-96.25A88.1,88.1,0,0,0,128,16Zm0,206c-16.53-13-72-60.75-72-118a72,72,0,0,1,144,0C200,161.23,144.53,209,128,222Z"/></svg><span id="hn"></span><svg width="15" height="15" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></svg></button></header>
 <div id="note" role="status" hidden></div>
 <main id="stage">
 <button type="button" id="gb" style="visibility:hidden">Back to now</button>
@@ -299,8 +424,8 @@ footer{font-size:13px;color:var(--soft);max-width:90ch;padding:4px 4px 0}footer 
 <div class="vote" id="vote"><h2 id="vq">What is it doing there now?</h2><div class="vb"><button type="button" data-v="dry">Dry</button><button type="button" data-v="drizzle">Drizzle</button><button type="button" data-v="rain">Rain</button><button type="button" data-v="heavy">Heavy rain</button></div><p id="vs" class="sub" role="status"></p></div>
 <div class="blk"><h2>The next two hours</h2><p class="sub">Chance that rain or drizzle is falling in each ten minutes.</p><svg id="c1" class="chart" height="251" role="img" aria-label="Chance of rain over the next two hours"></svg><div class="read" id="r1"></div><p id="why" class="sub" style="margin-top:14px"></p></div></section>
 <section id="v-storm" class="vw sc"><div id="sbody"><h1><b>Reading the weather stations.</b></h1></div><div id="smap" hidden><div class="in"><canvas id="scv" role="img" aria-label="Map of the strongest wind or most rain at each station"></canvas><div id="slb"></div></div><div id="sseg"><button type="button" data-m="g" aria-pressed="true">Gusts</button><button type="button" data-m="r" aria-pressed="false">Rain</button></div></div><div id="sbody2"></div></section>
-<section id="v-energy" class="vw sc"><div class="pd"><h1 id="eh1"><b>Reading the grid.</b></h1></div><div id="emap"><div class="in"><canvas id="ecv"></canvas><canvas id="ecd" role="img" aria-label="Map of wind farms, larger dots make more power"></canvas><div id="elb"></div></div><div id="eg" hidden></div><button type="button" id="eb" class="no">Back to now</button></div><div id="es" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><div class="ekl"><span><i></i>Wind</span><span><u></u>Output</span><span><u class="d"></u>Forecast</span><span><i style="background:#f2b8a8"></i>Grid limit</span><span><i style="background:#7c6bb5"></i>Lines full</span></div><div class="pd" id="el"></div></section>
-<section id="v-details" class="vw sc"><div id="dl"><h3>Rain in figures</h3><a href="#details/h48"><span>Next 48 hours</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/dry"><span>Will it stay dry?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/ten"><span>Ten days ahead</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/how"><span>How much rain?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><h3>How good is the forecast?</h3><a href="#details/who"><span>Which forecast got it right?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/cal"><span>When it said 70%, did it rain 70% of the time?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/rad"><span>How long radar helps, and what it misses</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><h3>About</h3><a href="#details/works"><span>How it works, sources and credits</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a></div><article id="d-h48" hidden><h2>The next 48 hours</h2><p class="sub">Each layer is the chance of at least that much rain in the hour. The dashed line is Met Éireann's own published chance.</p>
+<section id="v-energy" data-state="loading" class="vw sc"><div class="pd"><h1 id="eh1"><b>Reading the grid.</b></h1></div><div id="emap"><div class="in"><canvas id="ecv"></canvas><canvas id="ecd" role="img" aria-label="Map of wind farms, larger dots make more power"></canvas><div id="elb"></div></div><div id="eg" hidden></div><button type="button" id="eb" class="no">Back to now</button></div><div id="es" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><div class="ekl"><span><i></i>Wind</span><span><u></u>Output</span><span><u class="d"></u>Forecast</span><span><i style="background:#f2b8a8"></i>Grid limit</span><span><i style="background:#7c6bb5"></i>Lines full</span></div><div class="pd" id="el"></div></section>
+<section id="v-details" class="vw sc"><div id="dl"><h3>Rain in figures</h3><a href="#details/h48"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5m0 14h18M6 14l4-5 4 3 6-7"/></svg><span>Next 48 hours</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/dry"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 20 0H2zm10 0v7a2 2 0 0 1-4 0M12 2V1"/></svg><span>Will it stay dry?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/ten"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h1m5 0h1m-7 3h1"/></svg><span>Ten days ahead</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/how"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0C19 11 14 6 12 2zM9 15q0 3 3 3"/></svg><span>How much rain?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><h3>How good is the forecast?</h3><a href="#details/who"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-6m6 6V5m6 13V9m5 12H2"/></svg><span>Which forecast got it right?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/cal"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M9 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg><span>When it said 70%, did it rain 70% of the time?</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><a href="#details/rad"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 8-8"/></svg><span>How long radar helps, and what it misses</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a><h3>About</h3><a href="#details/works"><svg class="symbol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5m0-9v.5"/></svg><span>How it works, sources and credits</span><b></b><svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></a></div><article id="d-h48" hidden><h2>The next 48 hours</h2><p class="sub">Each layer is the chance of at least that much rain in the hour. The dashed line is Met Éireann's own published chance.</p>
 <svg id="c2" class="chart" height="340" role="img" aria-label="Hourly chance of rain for 48 hours"></svg><div class="read" id="r2"></div>
 <div class="keys"><span><i style="background:#c3dbec"></i>Any rain or drizzle</span><span><i style="background:#74a7d0"></i>0.5 mm</span><span><i style="background:#336b9b"></i>1 mm</span><span><i style="background:#12355c"></i>2 mm or more</span><span><i style="background:#E84B3C;height:3px;vertical-align:3px"></i>Met Éireann</span></div></article><article id="d-dry" hidden><h2>Will it stay dry?</h2><p class="sub">Chance of no rain at all from now until each time. Hours are not independent, so this comes from 3,000 simulated versions of the next two days.</p><svg id="c6" class="chart" height="270" role="img" aria-label="Chance of staying dry from now until each hour"></svg><div class="read" id="r6"></div>
   <div class="win"><label for="wa">Or pick a window, from</label><select id="wa"></select><label for="wb">to</label><select id="wb"></select></div><div id="wr"></div></article><article id="d-ten" hidden><h2>Ten days ahead</h2><div class="dh"><span>Day</span><span>Chance of 1 mm or more</span><span>Likely range</span></div><div id="days"></div></article><article id="d-how" hidden><h2 id="exh">How much rain?</h2><p class="sub">Read up from an amount to see the chance of getting at least that much. Thin lines are the separate forecasting systems, so a wide spread means they disagree.</p><svg id="c3" class="chart" height="300" role="img" aria-label="Chance of exceeding each rainfall amount"></svg><div class="read" id="r3"></div></article><article id="d-who" hidden><h2>Which forecast got it right?</h2><p class="sub">Hourly forecasts scored on whether rain or drizzle fell, at 14 Met Éireann weather sensors, 19 to 26 December 2026. 100 is perfect and 0 is no better than quoting the average chance. Each was tested on days it had not seen.</p><div class="sk one" id="sk"></div>
@@ -1010,7 +1135,15 @@ const ELP={Kerry:[52.1,-10.75],Cork:[51.78,-8.75],Donegal:[54.72,-9.35],Galway:[
 let EN_=null,ET=0,EF=true,EB_=false,EAT=0,EIM=null,EA_=0,EKEY='',EW_=0,EST='';
 const ecv=v=>{const X=[0,3,4,5,6,7,8,9,10,11,12,13,14,22,26,30],Y=[0,0,.03,.08,.15,.25,.38,.53,.68,.81,.91,.97,1,1,.6,0];if(v>=30)return 0;let i=1;while(X[i]<v)i++;return Y[i-1]+(Y[i]-Y[i-1])*(v-X[i-1])/(X[i]-X[i-1])},th=v=>Math.round(v).toLocaleString('en-IE'),r10=v=>Math.round(v/10)*10;
 const eget=async p=>{const c=new AbortController(),z=setTimeout(()=>c.abort(),4e4);try{const r=await fetch(ERU+p,{headers:{apikey:SK},signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(z)}};
-async function energyLoad(){if(EB_||VLC)return;EB_=true;const old=EN_?.parts||{};try{const cu=ok(eget('curt')),sc=ok(eget('score')),wy=old.y||ok(eget('why')),[g,w,f]=await Promise.all([ok(eget('grid')),ok(eget('wind')),old.f||ok(raw0('farms.json'))]);const p={g:g||old.g,w:w||old.w,f,c:old.c,s:old.s,y:old.y};if(!p.g)throw 0;energyBuild(p);if(g)EAT=Date.now();energyDraw();p.s=await sc;p.y=await wy;const c=await cu;if(c){p.c=c;energyBuild(p);energyDraw()}else{EN_.nc=true;energyLow()}}catch(e){if(!EN_){$('eh1').innerHTML='<b>The grid figures are not loading.</b> Trying again in a minute.'}}EB_=false}
+async function energyLoad(){if(EB_||VLC)return;EB_=true;const old=EN_?.parts||{};try{const cu=ok(eget('curt')),sc=ok(eget('score')),wy=old.y||ok(eget('why')),[g,w,f]=await Promise.all([ok(eget('grid')),ok(eget('wind')),old.f||ok(raw0('farms.json'))]);const p={g:g||old.g,w:w||old.w,f,c:old.c,s:old.s,y:old.y};if(!p.g)throw 0;$('v-energy').dataset.state='ready';energyBuild(p);if(g)EAT=Date.now();energyDraw();p.s=await sc;p.y=await wy;const c=await cu;if(c){p.c=c;energyBuild(p);energyDraw()}else{EN_.nc=true;energyLow()}}catch(e){if(!EN_){
+ $('v-energy').dataset.state='error';
+ $('eh1').innerHTML='<b>Grid data unavailable</b><span>We’ll check again in a minute.</span><button type="button">Retry now</button>';
+ $('eh1').querySelector('button').onclick=()=>{
+   $('v-energy').dataset.state='loading';
+   $('eh1').textContent='Reading the grid…';
+   energyLoad();
+ };
+}}EB_=false}
 function energyBuild(parts){const{g,w,f,c}=parts,E={parts,t0:g.t0},n=g.all.length;let k=n-1;while(k>0&&g.all[k]==null)k--;E.now=g.t0+k*900;E.cur=g.all[k];
  const at=(A,t)=>{let i=clamp(Math.round((t-g.t0)/900),0,k);while(i>0&&A[i]==null)i--;return A[i]??0};E.act=t=>{const x=clamp((t-g.t0)/900,0,k),i=x|0,a=at(g.all,g.t0+i*900),b=at(g.all,g.t0+Math.min(k,i+1)*900);return a+(b-a)*(x-i)};E.dem=t=>{if(t<=E.now+1)return at(g.dem,t);const d=g.dfc,i=d?Math.round((t-d.t0-900)/1800):-1;return d&&t<d.t0+d.v.length*1800?d.v[Math.max(0,i)]||0:0};E.roi=t=>at(g.roi,t);E.ni=t=>at(g.ni,t);
  let R=0,N=0;for(let i=0;i<=k;i++)if(g.roi[i]!=null&&g.ni[i]!=null){R+=g.roi[i];N+=g.ni[i]}E.sh=R+N?R/(R+N):.8;
@@ -1033,18 +1166,25 @@ function energyFrame(){const E=EN_;if(!E||!$('eg1'))return;const xn=exn(),t=ET,p
  if(E.wd){const w=E.wd(t),y=eyw(w),b=EYB-y,I=b>29;o+=`<rect x="${xn-20}" y="${F(y)}" width="40" height="${F(b)}" ${past?'fill="#7d838c"':'fill="#eceef1" stroke="#7d838c" stroke-width="1.4" stroke-dasharray="4 3"'}/><g text-anchor="middle" fill="${I&&past?'#fff':'#111827'}"><text x="${xn}" y="${F(I?EYB-b/2+2:y-16)}" font-size="16" font-weight="800">${Math.round(w)}</text><text x="${xn}" y="${F(I?EYB-b/2+13:y-5)}" font-size="10.5" font-weight="600">km/h</text></g>`}
  const pill=(tx,x,y,z,a)=>{const w=tx.length*(z*.58)+18;return`<rect x="${x}" y="${F(y)}" width="${F(w)}" height="26" rx="13" ${a.r}/><text x="${F(x+w/2)}" y="${F(y+17.6)}" text-anchor="middle" font-size="${z}" font-weight="700" fill="${a.t}">${tx}</text>`},H=h>20,yt=ey(v+h),low=H?yl+8:Math.max(EY0+4,yl-41);
  o+=`<line x1="${xn}" x2="${xn}" y1="36" y2="${F(yl)}" stroke="#111827" stroke-width="1.3"/>`+(H?`<line x1="${xn}" x2="${xn}" y1="${F(yt)}" y2="${F(yl-5)}" stroke="${EHB}" stroke-width="4"/>${pm?`<path d="M${xn-5} ${F(ey(v+h+pm))}h10M${xn} ${F(ey(v+h+pm))}V${F(ey(v+Math.max(0,h-pm)))}M${xn-5} ${F(ey(v+Math.max(0,h-pm)))}h10" fill="none" stroke="#8f3220" stroke-width="1.5"/>`:""}`+pill(`+${th(r10(h))}${pm?' ±'+th(pm):''} held back`,xn+12,Math.max(EY0+4,yt-28),13,{r:`fill="#fff" stroke="${EHB}" stroke-width="1.6"`,t:'#8f3220'}):'')+`<circle cx="${xn}" cy="${F(yl)}" r="4.5" fill="${past?'#111827':'#fff'}" stroke="${past?'#fff':'#111827'}" stroke-width="2"/>`+pill(`${th(past?v:r10(v))} MW`,xn+12,H?Math.max(low,EY0+34):low,14,past?{r:'fill="#111827"',t:'#fff'}:{r:'fill="#fff" stroke="#111827" stroke-width="1.6" stroke-dasharray="3 3"',t:'#111827'});
- const k=.9/60;for(let m=Math.ceil((t-xn/k-3600)/600)*600;m<t+(EW_-xn)/k+3600;m+=600){const x=xn+(m-t)*k,g=Math.exp(-((x-xn)**2)/900),q=m%3600===0;o+=`<line x1="${F(x)}" x2="${F(x)}" y1="${F(EY0-(q?11:m%1800===0?8:5)-6*g)}" y2="${EY0}" stroke="#6b7280" stroke-width="${F(1+.5*g)}"/>`;if(q){const l=labt(m),z=l==='00:00';o+=`<text x="${F(x)}" y="24" text-anchor="middle" font-size="${F(14+3*g)}" font-weight="${z||g>.4?700:600}" fill="${z||g>.4?'#111827':'#4b5563'}">${z?`${dn(m)} ${new Date(m*1e3).getDate()}`:l}</text>`}}
+ const k=.9/60;for(let m=Math.ceil((t-xn/k-3600)/600)*600;m<t+(EW_-xn)/k+3600;m+=600){const x=xn+(m-t)*k,g=Math.exp(-((x-xn)**2)/900),q=m%3600===0;o+=`<line x1="${F(x)}" x2="${F(x)}" y1="${F(EY0-(q?11:m%1800===0?8:5)-6*g)}" y2="${EY0}" stroke="#6b7280" stroke-width="${F(1+.5*g)}"/>`;if(q&&x>=24&&x<=EW_-24){const l=labt(m),z=l==='00:00';o+=`<text x="${F(x)}" y="24" text-anchor="middle" font-size="${F(12+2*g)}" font-weight="${z||g>.4?700:600}" fill="${z||g>.4?'#111827':'#4b5563'}">${z?`${dn(m)} ${new Date(m*1e3).getDate()}`:l}</text>`}}
  $('eg2').innerHTML=o+`<path d="M${xn-5} 30h10l-5 8z" fill="#111827"/>`;
- const key=Math.round(t/600)+'|'+past+E.cend;if(key!==EKEY){EKEY=key;energyWords();energyMap()}}
+ const key=Math.round(t/900)+'|'+E.cend;if(key!==EKEY){EKEY=key;energyWords();energyMap()}}
 const eold=()=>Date.now()/1e3-EN_.now>3000;
-function energyWords(){const E=EN_,t=ET,now=Math.abs(t-E.now)<450,past=t<=E.now+1,v=E.val(t),p=E.dem(t)?Math.round(v/E.dem(t)*100):null,S=energyBy(t)[0]?.[0],T_=now?E.now:Math.round(t/600)*600;$('et').innerHTML=`${hm(T_)}<span>${now?(eold()?'Latest':'Now'):dk(T_)===dk(Date.now()/1e3)?'Today':dn(T_)+' '+new Date(T_*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:TZ})}</span>`;$('eb').classList.toggle('no',now);
- $('eb').textContent=eold()?'Back to latest':'Back to now';const dm=p?`equal to ${past?'':'about '}${p}% of the island's demand.`:past?'across the island.':'',s=now&&eold()?`<b>Wind made ${th(v)} MW at ${hm(E.now)},</b> ${dm}`:now?`<b>Wind is making ${th(v)} MW,</b> ${dm}`:past?`<b>${th(v)} MW made,</b> ${dm}`:dm?`<b>About ${th(r10(v))} MW expected,</b> ${dm}`:`<b>About ${th(r10(v))} MW expected.</b> ${S?S+' should produce the most.':''}`;if($('eh1')._!==s)$('eh1').innerHTML=$('eh1')._=s;$('es').setAttribute('aria-valuetext',$('et').textContent+'. '+$('eh1').textContent);$('eg').textContent=!E.wf?'Output by farm did not load':past?'Estimated by wind farm, MW':'Forecast by wind farm, MW'}
+function energyWords(){const E=EN_,t=Math.round(ET/900)*900,now=Math.abs(t-E.now)<450,past=t<=E.now+1,v=E.val(t),p=E.dem(t)?Math.round(v/E.dem(t)*100):null,S=energyBy(t)[0]?.[0],T_=t;$('et').innerHTML=`${hm(T_)}<span>${now?(eold()?'Latest':'Now'):dk(T_)===dk(Date.now()/1e3)?'Today':dn(T_)+' '+new Date(T_*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:TZ})}</span>`;$('eb').classList.toggle('no',now);
+ $('eb').textContent=eold()?'Back to latest':'Back to now';
+ const metric=(label,value,unit,kind='')=>`<span class="${kind}"><small>${label}</small><b>${value}</b> ${unit}</span>`;
+ const summary=metric(past?'Wind output':'Wind forecast',th(past?v:r10(v)),'MW')+
+   (p!=null?metric(past?'Share of demand':'Est. demand share',p,'%'):S?metric('Leading county',esc(S),'','county'):'');
+ if($('eh1')._!==summary)$('eh1').innerHTML=$('eh1')._=summary;
+ $('es').setAttribute('aria-valuenow',Math.round(100*(t-E.t0)/Math.max(1,E.end-E.t0)));
+ $('es').setAttribute('aria-valuetext',`${$('et').innerText}. ${$('eh1').innerText}`);
+ $('eg').textContent=!E.wf?'Output by farm did not load':past?'Estimated by wind farm, MW':'Forecast by wind farm, MW'}
 /* each farm's share: its size and the wind there, scaled so the farms add up to the Republic's total */
 function energyFarms(t){const E=EN_;if(!E.wf)return[];const F=E.parts.f.f,c={},o=F.map(f=>f[2]*ecv((c[f[5]]??=E.wf(f[5],t))*1.02)),s=o.reduce((a,b)=>a+b,0),k=s?(t<=E.now?E.roi(t):E.val(t)*E.sh)/s:0;return o.map(v=>v*k)}
 function energyBy(t,Q=energyFarms(t)){const c={},m={},f=EN_.parts.f;if(!Q.length)return[];f.f.forEach((q,i)=>{const n=f.c[q[3]];c[n]=(c[n]||0)+Q[i];if(!m[n]||Q[i]>m[n][1])m[n]=[q[4],Q[i]]});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([n,v])=>[n,v,m[n][0]])}
 async function energyMap(){const im=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=u}),box=$('emap'),wd=box.clientWidth||390,ht=box.clientHeight||417,yy=la=>(merc(la)-my0)/(my1-my0),xx=lo=>(MX(lo)-mx0)/(mx1-mx0),s0=51.3,n1=55.5,hf=Math.min(.36,(yy(s0)-yy(n1))*MH/MW*(WIDE.matches?.92:wd/ht)/2),xc=xx(-8.35),X0=clamp(xc-hf,0,1-2*hf),X1=X0+2*hf,W=Math.round(Math.min(wd,ht*hf*2*MW/((yy(s0)-yy(n1))*MH))*2),H=Math.round(W*(yy(s0)-yy(n1))*MH/((X1-X0)*MW)),c1=$('ecv'),c2=$('ecd');
  const bk=[W,H,X0].join();if(EBK!==bk){EBK=bk;c1.width=c2.width=W;c1.height=c2.height=H;c1.parentNode.style.width=W/2+'px';c1.parentNode.classList.toggle('sd',W/2<wd-2);try{const i=EIM??=await im('../relief-wide.jpg');if(EBK===bk)c1.getContext('2d').drawImage(i,X0*i.width,yy(n1)*i.height,(X1-X0)*i.width,(yy(s0)-yy(n1))*i.height,0,0,W,H)}catch(e){EBK=''}}
- const E=EN_,t=ET,past=t<=E.now+1,Q=energyFarms(t),c=c2.getContext('2d'),px=lo=>(xx(lo)-X0)/(X1-X0),py=la=>(yy(la)-yy(n1))/(yy(s0)-yy(n1));c.clearRect(0,0,W,H);c.fillStyle=past?'rgba(15,118,110,.5)':'rgba(15,118,110,.28)';c.strokeStyle='rgba(11,79,74,.6)';c.lineWidth=1.5;c.setLineDash(past?[]:[3,3]);if(Q.length)E.parts.f.f.forEach((f,i)=>{c.beginPath();c.arc(px(f[1])*W,py(f[0])*H,(2.2+2.7*Math.sqrt(Q[i]))*Math.min(1,W/800),0,7);c.fill();c.stroke()});
+ const E=EN_,t=Math.round(ET/900)*900,past=t<=E.now+1,Q=energyFarms(t),c=c2.getContext('2d'),px=lo=>(xx(lo)-X0)/(X1-X0),py=la=>(yy(la)-yy(n1))/(yy(s0)-yy(n1));c.clearRect(0,0,W,H);c.fillStyle=past?'rgba(15,118,110,.5)':'rgba(15,118,110,.28)';c.strokeStyle='rgba(11,79,74,.6)';c.lineWidth=1.5;c.setLineDash(past?[]:[3,3]);if(Q.length)E.parts.f.f.forEach((f,i)=>{c.beginPath();c.arc(px(f[1])*W,py(f[0])*H,(2.2+2.7*Math.sqrt(Q[i]))*Math.min(1,W/800),0,7);c.fill();c.stroke()});
  const z=2,L=[],tw=($('eg').offsetWidth||190)/2+4,U=WIDE.matches?[]:[[(12+tw-(wd-W/2)/2)*2,54,tw*2,36]],put=(n,v,la,lo,k,s)=>{const w=(Math.max(n.length,(s||'').length)*3.2+(k?14:3))*z,h=(k==="mx"?35:k?25:22)*z,T_=[[0,0],[0,.09],[-.11,.03],[-.11,.12],[-.2,.02],[-.2,.12],[-.27,.14],[.12,.08]];let x,y;if(!T_.some(q=>{x=clamp(px(lo)*W+q[0]*W,w+4*z,W-w-4*z);y=clamp(py(la)*H+q[1]*H,h+4*z,H-h-4*z);return!U.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<u[3]+h)}))return false;U.push([x,y,w,h]);L.push(`<div class="sp ${k}" style="left:${(x/W*100).toFixed(1)}%;top:${(y/H*100).toFixed(1)}%"><b>${th(v)}</b><span>${n}</span>${s?`<i>${esc(s)}</i>`:''}</div>`);return true};
  const ni=()=>put('Northern Ireland',past?E.ni(t):E.val(t)*(1-E.sh),54.55,-6.55,'ni'),R_=energyBy(t,Q);let n=0;if(!R_.length)ni();R_.forEach(([k,v,m],i)=>{const p=ELP[k];if(n<5&&v>=1&&p&&(!i&&put(k,v,p[0],p[1],'mx',m)||put(k,v,p[0],p[1],'',m)))n++;if(!i)ni()});$('elb').innerHTML=L.join('')}
 /* the reasons, from EirGrid's monthly file */
