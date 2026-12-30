@@ -883,12 +883,12 @@ function blocks(){const X=D.ex?.hourly,x0=X?.time?.[0],ex=(k,t)=>X?.[k]?.[(t-x0)
  for(let k=-12;k<112;k++){const a=now0+k*7200,b=a+7200,q={t:a,now:k===0,past:k<0},hr=[a+3600,b];
   let r=0,rn=0,ms=0;for(const e of hr){const o=e<=nw&&ob?.[e]?.r;let v=typeof o==='number'?(ms++,o<.05?0:o):e<=nw?ex('precipitation',e)??amt(e):amt(e);HR[e]={r:v==null?null:v<.05?0:v,ms:typeof o==='number'};if(v!=null){r+=v;rn++}}if(rn<2)r=rn?r*2:null;
   q.r=r==null?null:r<.05?0:r;q.ms=k<0&&ms===2;
-  const I=[a,a+3600,b].map(e=>{const o=e<=nw?ob?.[e]:null,m=mt?.[e];return{w:o?.w??m?.w??ex('wind_speed_10m',e),g:o?.g??m?.g??(o?null:ex('wind_gusts_10m',e)),d:o?.d??m?.d??ex('wind_direction_10m',e),T:o?.T??m?.T??ex('temperature_2m',e),h:m?.h??ex('relative_humidity_2m',e)}});
+  const I=[a,a+3600,b].map(e=>{const o=e<=nw?ob?.[e]:null,m=mt?.[e];return{w:o?.w??m?.w??ex('wind_speed_10m',e),gustPoint:o?.g==null&&m?.g!=null,g:o?.g??m?.g??(o?null:ex('wind_gusts_10m',e)),d:o?.d??m?.d??ex('wind_direction_10m',e),T:o?.T??m?.T??ex('temperature_2m',e),h:m?.h??ex('relative_humidity_2m',e)}});
   /* past three days Met Éireann issues values three to six hours apart, so fill between them */
   for(const f of['w','T','h','d'])I.forEach((v,i)=>{if(v[f]!=null||!mt)return;let lo=null,hi=null;for(let s=1;s<=6;s++){lo??=mt[a+i*3600-s*3600]?.[f]!=null?[s,mt[a+i*3600-s*3600][f]]:null;hi??=mt[a+i*3600+s*3600]?.[f]!=null?[s,mt[a+i*3600+s*3600][f]]:null}if(lo&&hi&&(f!=='d'))v[f]=(lo[1]*hi[0]+hi[1]*lo[0])/(lo[0]+hi[0]);else if(f==='d'&&(lo||hi))v[f]=(lo||hi)[1]});
   [a,a+3600,b].forEach((e,i)=>HP[e]??=I[i]);
   const av=f=>{const v=I.map(o=>o[f]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null};q.w=av('w');q.T=av('T');if(q.w==null&&q.T==null&&q.r==null){if(k>0)break;q.none=1}
-  const G=I.map(o=>o.g).filter(v=>v!=null);q.g=G.length?Math.max(...G):null;let u=0,v=0;for(const o of I)if(o.d!=null){u+=Math.sin(o.d*Math.PI/180);v+=Math.cos(o.d*Math.PI/180)}q.d=u||v?(Math.atan2(u,v)*180/Math.PI+360)%360:null;
+  const G=I.filter((o,i)=>i>0||o.gustPoint).map(o=>o.g).filter(v=>v!=null);q.g=G.length?Math.max(...G):null;let u=0,v=0;for(const o of I)if(o.d!=null){u+=Math.sin(o.d*Math.PI/180);v+=Math.cos(o.d*Math.PI/180)}q.d=u||v?(Math.atan2(u,v)*180/Math.PI+360)%360:null;
   const wb=wetb(q.T,av('h'));q.ty=wb==null?'':wb<SNOW?'snow':wb<SLEET?'sleet':'';
   let dl=0;for(let s=a+300;s<b;s+=600)if(sunUp(s,here)>-.83)dl+=10;q.dl=dl;const S=hr.map(e=>{const x=ex('sunshine_duration',e);if(x!=null)return x/60*(SK.get(dk(e-1800))??1);const m=mt?.[e]?.s,el=sunUp(e-1800,here);if(el<2)return 0;if(m==null||(mt[e-3600]==null&&mt[e+3600]==null))return null;return 60*clamp((m/(1000*Math.pow(Math.sin(el*Math.PI/180),1.15))-.33)/.6,0,1)});hr.forEach((e,i)=>{let d=0;for(let z=e-3300;z<e;z+=600)if(sunUp(z,here)>-.83)d+=10;HS[e]={d,s:d?S[i]==null?null:Math.min(d,Math.round(S[i])):0}});q.s=!dl?0:S[0]==null&&S[1]==null?null:Math.min(dl,Math.round((S[0]??S[1])+(S[1]??S[0])));
   q.th=hr.some(e=>ex('weather_code',e)>=95);
@@ -899,7 +899,7 @@ function blocks(){const X=D.ex?.hourly,x0=X?.time?.[0],ex=(k,t)=>X?.[k]?.[(t-x0)
  while(out.length&&out[0].none)out.shift();GH={HR,HP,HS};return out}
 const gday=t=>dk(t)===dk(now)?'Today':dn(t)+' '+new Date(t*1e3).toLocaleDateString('en-IE',{day:'numeric',timeZone:TZ});
 /* everything the loupe shows for one moment: wind and temperature at that minute, rain and sunshine for the hour it falls in */
-function gat(t){const{HR,HP,HS}=GH,i=Math.floor(t/3600)*3600,f=(t-i)/3600,a=HP[i]||{},b=HP[i+3600]||{},mix=k=>a[k]==null?b[k]??null:b[k]==null?a[k]:a[k]*(1-f)+b[k]*f,e=i+3600,c=Math.floor((t-1800)/3600)*3600+3600,g=(t-1800)/3600-Math.floor((t-1800)/3600),ease=(M_,k)=>{const x=M_[c]?.[k],y=M_[c+3600]?.[k];return x==null&&y==null?null:(x??y)*(1-g)+(y??x)*g},G=[a.g,b.g].filter(v=>v!=null);let u=0,v=0;for(const[o,w]of[[a,1-f],[b,f]])if(o.d!=null){u+=Math.sin(o.d*Math.PI/180)*w;v+=Math.cos(o.d*Math.PI/180)*w}
+function gat(t){const{HR,HP,HS}=GH,i=Math.floor(t/3600)*3600,f=(t-i)/3600,a=HP[i]||{},b=HP[i+3600]||{},mix=k=>a[k]==null?b[k]??null:b[k]==null?a[k]:a[k]*(1-f)+b[k]*f,e=i+3600,c=Math.floor((t-1800)/3600)*3600+3600,g=(t-1800)/3600-Math.floor((t-1800)/3600),ease=(M_,k)=>{const x=M_[c]?.[k],y=M_[c+3600]?.[k];return x==null&&y==null?null:(x??y)*(1-g)+(y??x)*g},G=[a.gustPoint?a.g:null,b.g].filter(v=>v!=null);let u=0,v=0;for(const[o,w]of[[a,1-f],[b,f]])if(o.d!=null){u+=Math.sin(o.d*Math.PI/180)*w;v+=Math.cos(o.d*Math.PI/180)*w}
  const T=mix('T'),wb=wetb(T,mix('h'));return{i,T,w:mix('w'),g:G.length?Math.max(...G):null,d:u||v?(Math.atan2(u,v)*180/Math.PI+360)%360:null,r:HR[e]?.r??null,ms:HR[e]?.ms,s:HS[e]?.s??null,dl:HS[e]?.d||0,ty:wb==null?'':wb<SNOW?'snow':wb<SLEET?'sleet':'',br:2*(ease(HR,'r')||0),bs:2*(ease(HS,'s')||0),th:(D.ex?.hourly?.weather_code?.[(e-D.ex.hourly.time[0])/3600]??0)>=95}}
 /* chance of rain in one hour: this page's own while it has one, then the ensembles */
 function gch(i){const h=D.H?.find(h=>h.t===i);if(h?.p[0]!=null)return h.p[0];if(D.mem?.o){const f=frac(D.mem,i+3600,.1);if(f!=null)return f}return D.met?.[i+3600]?.p??null}
@@ -1036,17 +1036,33 @@ const lyShow=()=>{for(const b of $('lp').querySelectorAll('[data-k]'))b.setAttri
 $('lb').onclick=()=>layers(!$('lp').classList.contains('on'));
 $('lp').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;LY[k]=!LY[k];try{localStorage.setItem('rain-layers',JSON.stringify(LY))}catch(e){}lyShow();$('leg').hidden=!LY.rain;if((LY.wind||LY.temp)&&!WD)windLoad();RKEY='';if(GB)mapAt();else paint();windShow()});$('leg').hidden=!LY.rain;
 /* hourly wind and temperature on the same points as the rain map */
-const WGU=FC+gc_+'&timeformat=unixtime&hourly=wind_speed_10m,wind_direction_10m,temperature_2m&past_days=1&forecast_days=10';
-let WB_=false;async function windLoad(fresh){if(SNAP||WB_||!(LY.wind||LY.temp))return;WB_=true;try{let c=null;try{c=JSON.parse(localStorage.getItem((VLC?'rain-wind-vlc':'rain-wind2')))}catch(e){}if(!c||c.at<Date.now()-(fresh?54e5:72e5)){const j=await raw(WGU),n=j[0].hourly.time.length,u=[],v=[],T=[];for(let h=0;h<n;h++){const cu=[],cv=[],cT=[];for(const p of j){const s=p.hourly.wind_speed_10m[h],d=(p.hourly.wind_direction_10m[h]??0)*Math.PI/180;cu.push(s==null?0:-s*Math.sin(d));cv.push(s==null?0:s*Math.cos(d));cT.push(p.hourly.temperature_2m[h])}for(const x of fill(cu))u.push(Math.round(x));for(const x of fill(cv))v.push(Math.round(x));for(const x of fill(cT))T.push(x==null?null:Math.round(x*10))}c={at:Date.now(),t0:j[0].hourly.time[0],n,u,v,T};try{localStorage.setItem((VLC?'rain-wind-vlc':'rain-wind2'),JSON.stringify(c))}catch(e){}}WD=c;WT_=0;RKEY='';windShow();if(GB)mapAt()}catch(e){console.warn('wind',e&&e.message||e);setTimeout(()=>{if(!WD)windLoad()},7e4)}WB_=false}
+// Direct town coordinates for numeric labels. Keep the sparse grid for animation.
+const townCount=T.length,townURL=VLC?gc_:gc_.split('&').map((field,i)=>field+','+T.map(t=>t[i+1].toFixed(3)).join(',')).join('&');
+function townWind(t){
+ const s=WD?.towns?.[T.indexOf(t)];
+ if(!s)return null;
+ const x=(TT-WD.t0)/3600,i=Math.floor(x),f=x-i;
+ if(i<0||i>=s.length||s[i]==null)return null;
+ if(!f)return Math.round(s[i]);
+ return s[i+1]==null?null:Math.round(s[i]*(1-f)+s[i+1]*f);
+}
+const WGU=FC+townURL+'&timeformat=unixtime&hourly=wind_speed_10m,wind_direction_10m,temperature_2m&past_days=1&forecast_days=10';
+let WB_=false;async function windLoad(fresh){if(SNAP||WB_||!(LY.wind||LY.temp))return;WB_=true;try{let c=null;try{c=JSON.parse(localStorage.getItem((VLC?'rain-wind-vlc-town-v1':'rain-wind2-town-v1')))}catch(e){}if(!c||c.at<Date.now()-(fresh?54e5:72e5)){const rows=await raw(WGU),j=rows.slice(0,CGX*CGY),n=j[0].hourly.time.length,u=[],v=[],T=[];
+ if(rows.length!==CGX*CGY+(VLC?0:townCount)||rows.some(p=>p.hourly.time.length!==n||p.hourly.time.some((t,i)=>t!==j[0].hourly.time[0]+3600*i)))throw Error('wind timeline');
+ const towns=rows.slice(j.length).map(p=>p.hourly.wind_speed_10m);
+ for(let h=0;h<n;h++){const cu=[],cv=[],cT=[];for(const p of j){const s=p.hourly.wind_speed_10m[h],d=p.hourly.wind_direction_10m[h],ok=Number.isFinite(s)&&Number.isFinite(d);cu.push(ok?-s*Math.sin(d*Math.PI/180):null);cv.push(ok?s*Math.cos(d*Math.PI/180):null);cT.push(p.hourly.temperature_2m[h])}for(const x of fill(cu))u.push(x==null?null:Math.round(x));for(const x of fill(cv))v.push(x==null?null:Math.round(x));for(const x of fill(cT))T.push(x==null?null:Math.round(x*10))}c={at:Date.now(),t0:j[0].hourly.time[0],n,u,v,T,towns};try{localStorage.setItem((VLC?'rain-wind-vlc-town-v1':'rain-wind2-town-v1'),JSON.stringify(c))}catch(e){}}WD=c;WT_=0;RKEY='';windShow();if(GB)mapAt()}catch(e){console.warn('wind',e&&e.message||e);setTimeout(()=>{if(!WD)windLoad()},7e4)}WB_=false}
 const GN=NX*NY;let RKEY='',RT_=0;
-function windAt(){if(!WD)return;if(Math.abs(TT-WT_)>90){WT_=TT;const x=clamp((TT-WD.t0)/3600,0,WD.n-1.001),i=x|0,f=x-i;WU??=new Float32Array(GN);WV_??=new Float32Array(GN);WTm??=new Float32Array(GN);for(let k=0;k<GN;k++){const a=i*GN+k,b=a+GN;WU[k]=WD.u[a]*(1-f)+WD.u[b]*f;WV_[k]=WD.v[a]*(1-f)+WD.v[b]*f;WTm[k]=((WD.T[a]??WD.T[b]??0)*(1-f)+(WD.T[b]??WD.T[a]??0)*f)/10}}
+function windAt(){if(!WD)return;if(Math.abs(TT-WT_)>90){WT_=TT;const x=clamp((TT-WD.t0)/3600,0,WD.n-1.001),i=x|0,f=x-i;WU??=new Float32Array(GN);WV_??=new Float32Array(GN);WTm??=new Float32Array(GN);for(let k=0;k<GN;k++){const a=i*GN+k,b=a+GN;WU[k]=WD.u[a]==null?NaN:!f?WD.u[a]:WD.u[b]==null?NaN:WD.u[a]*(1-f)+WD.u[b]*f;WV_[k]=WD.v[a]==null?NaN:!f?WD.v[a]:WD.v[b]==null?NaN:WD.v[a]*(1-f)+WD.v[b]*f;WTm[k]=((WD.T[a]??WD.T[b]??0)*(1-f)+(WD.T[b]??WD.T[a]??0)*f)/10}}
  const key=Math.round(TT/600)+'|'+here.n+LY.wind+LY.temp;if(key!==RKEY&&!RT_)RT_=setTimeout(()=>{RT_=0;RKEY=Math.round(TT/600)+'|'+here.n+LY.wind+LY.temp;reads()},90)}
 const wgrid=(A,la,lo)=>{const x=clamp((lo-REG.w)/REG.dx,0,NX-1.001),y=clamp((REG.n-la)/REG.dy,0,NY-1.001),i=x|0,j=y|0,f=x-i,h=y-j,q=j*NX+i;return(A[q]*(1-f)+A[q+1]*f)*(1-h)+(A[q+NX]*(1-f)+A[q+NX+1]*f)*h};
-const spd=(la,lo)=>Math.round(Math.hypot(wgrid(WU,la,lo),wgrid(WV_,la,lo)));
+function windLabel(t){
+ const speed=VLC?Math.round(Math.hypot(wgrid(WU,t[1],t[2]),wgrid(WV_,t[1],t[2]))):townWind(t);
+ return Number.isFinite(speed)?speed+' km/h':'–';
+}
 /* figures beside the towns; your own place uses the same figures as the graph */
 function meRead(){if(!GB||!GH||!(LY.wind||LY.temp))return LY.wind?'\n\u00a0':'';const q=gat(Math.round(TT/60)*60);return(LY.temp&&q.T!=null?` ${Math.round(q.T)}°`:'')+(LY.wind&&q.w!=null?`\n${Math.round(q.w)} km/h`:'')}
 function reads(){if(!GL||!GL.getSource('read'))return;const on=LY.wind||LY.temp;for(const[l,z]of[['city',4],['town',7],['village',10]])if(GL.getLayer('place-'+l))GL.setLayerZoomRange('place-'+l,on?Math.max(z,8.5):z,24);GL.setLayoutProperty('read','visibility',on?'visible':'none');GL.getSource('me')?.setData(spot());if(!on)return;
- GL.getSource('read').setData({type:'FeatureCollection',features:T.filter(t=>km({la:t[1],lo:t[2]},here)>14).map(t=>({type:'Feature',properties:{n:t[0]+(LY.temp&&WU?` ${Math.round(wgrid(WTm,t[1],t[2]))}°`:''),w:LY.wind?(WU?`\n${spd(t[1],t[2])} km/h`:'\n\u00a0'):'',k:t[3]?0:1,a:t[0]==='Dublin'?'bottom-left':'center'},geometry:{type:'Point',coordinates:[t[2],t[1]]}}))})}
+ GL.getSource('read').setData({type:'FeatureCollection',features:T.filter(t=>km({la:t[1],lo:t[2]},here)>14).map(t=>({type:'Feature',properties:{n:t[0]+(LY.temp&&WU?` ${Math.round(wgrid(WTm,t[1],t[2]))}°`:''),w:LY.wind?(WU?`\n${windLabel(t)}`:'\n\u00a0'):'',k:t[3]?0:1,a:t[0]==='Dublin'?'bottom-left':'center'},geometry:{type:'Point',coordinates:[t[2],t[1]]}}))})}
 /* wind drawn as streaks that travel with the forecast wind. They sit under the town names */
 const wcv=document.createElement('canvas'),wcx=wcv.getContext('2d');let WP_=[],WL=0,WRAF=0,WOK=false,WDIRTY=false;
 const mX=lo=>(lo+180)/360,mLa=y=>Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI;
@@ -1058,7 +1074,7 @@ const born=(p,b)=>{p.x=b.x0+(b.x1-b.x0)*(Math.random()*1.12-.1);p.y=b.y0+(b.y1-b
 /* positions are kept on the map itself, so streaks stay put when the map is moved */
 function streaks(dt){const el=$('gl'),W=el.clientWidth,H=el.clientHeight;if(!W||!H||!WU)return;const g=GL.getBounds(),b={x0:mX(g.getWest()),x1:mX(g.getEast()),y0:merc(g.getNorth()),y1:merc(g.getSouth())},k=(b.x1-b.x0)/W,d=Math.min(2,devicePixelRatio||1),w=Math.round(W*d),h=Math.round(H*d);if(wcv.width!==w||wcv.height!==h){wcv.width=w;wcv.height=h}
  const N=Math.min(520,Math.round(W*H/680));while(WP_.length<N){const p=born({},b);WP_.push(p);p.a=Math.random()*p.m}WP_.length=N;const steps=dt>.1?Math.round(dt*30):1,st=dt/steps;
- if(dt)for(let z=0;z<steps;z++)for(const p of WP_){const la=mLa(p.y),lo=p.x*360-180;p.s=Math.hypot(p.u=wgrid(WU,la,lo),p.v=-wgrid(WV_,la,lo));p.h.push(p.x,p.y);if(p.h.length>34)p.h.splice(0,2);p.x+=p.u*st*1.25*k;p.y+=p.v*st*1.25*k;p.a+=st;if(!still&&(p.a>p.m||p.x>b.x1+30*k||p.x<b.x0-50*k||p.y<b.y0-30*k||p.y>b.y1+30*k))born(p,b)}
+ if(dt)for(let z=0;z<steps;z++)for(const p of WP_){const la=mLa(p.y),lo=p.x*360-180;p.s=Math.hypot(p.u=wgrid(WU,la,lo),p.v=-wgrid(WV_,la,lo));if(!Number.isFinite(p.s)){born(p,b);continue}p.h.push(p.x,p.y);if(p.h.length>34)p.h.splice(0,2);p.x+=p.u*st*1.25*k;p.y+=p.v*st*1.25*k;p.a+=st;if(!still&&(p.a>p.m||p.x>b.x1+30*k||p.x<b.x0-50*k||p.y<b.y0-30*k||p.y>b.y1+30*k))born(p,b)}
  const c=wcx;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.strokeStyle='#111827';for(const p of WP_){const q=p.h,n=q.length/2;if(n<4)continue;const f=still?1:Math.min(1,p.a/.35,(p.m-p.a)/.5);if(f<=0)continue;const top=Math.min(.62,.2+p.s/100)*f;c.lineWidth=1+Math.min(.9,p.s/60);for(let s=0;s<4;s++){const a=Math.floor(s*(n-1)/4),e=Math.floor((s+1)*(n-1)/4);if(e<=a)continue;c.globalAlpha=top*(s+1)/4;c.beginPath();c.moveTo((q[a*2]-b.x0)/k,(q[a*2+1]-b.y0)/k);for(let i=a+1;i<=e;i++)c.lineTo((q[i*2]-b.x0)/k,(q[i*2+1]-b.y0)/k);c.stroke()}}c.globalAlpha=1;
  const S=GL.getSource('wind');if(S){S.setCoordinates([[g.getWest(),g.getNorth()],[g.getEast(),g.getNorth()],[g.getEast(),g.getSouth()],[g.getWest(),g.getSouth()]]);S.play();S.pause();if(dt)GL.triggerRepaint()}}
 /* thirty pictures a second, and none while the map is out of sight */
