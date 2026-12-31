@@ -1,6 +1,6 @@
 {
- "name": "Changeable: Irish weather, hour by hour",
- "short_name": "Changeable",
+ "name": "Aimsir: Irish weather, hour by hour",
+ "short_name": "Aimsir",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
