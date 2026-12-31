@@ -1414,7 +1414,12 @@ if(VLC){$('d-alerts').remove();$('ala').previousElementSibling.remove();$('ala')
  navigator.serviceWorker?.addEventListener('message',e=>{if(/^#[a-z/]+$/.test(e.data?.hash||''))location.hash=e.data.hash});
  /* if the phone dropped the subscription, say so rather than showing alerts as on */
  if(AL.on&&alCan())alSub().then(s=>{if(!s){AL.on=false;AL.p=null;ALM='Your phone switched alerts off. Turn them on again here.';alKeep();alDraw()}}).catch(()=>{})}
-async function load(fresh){const id=++seq;STALE=0;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here),wfs=wfixAt(here);const RP=fresh||!RAD?radar().catch(()=>null):RAD;
+/* coming back to the page: load again if the last load is over four minutes old. A map whose graphics the phone threw away while asleep cannot be redrawn, so the page reloads once */
+let LAT=0;const wake=()=>{if(SNAP||document.hidden||!LAT||Date.now()-LAT<24e4)return;load(true)};
+for(const[o,k]of[[document,'visibilitychange'],[window,'pageshow'],[window,'focus'],[window,'online']])o.addEventListener(k,wake);
+let GLX=false;const relit=()=>{if(!GLX||document.hidden)return;let t=0;try{t=+sessionStorage.getItem('rain-relit')||0;sessionStorage.setItem('rain-relit',Date.now())}catch(e){return}if(Date.now()-t>6e4)location.reload()};
+$('gl').addEventListener('webglcontextlost',()=>{GLX=true;setTimeout(relit,800)},true);document.addEventListener('visibilitychange',()=>setTimeout(relit,300));
+async function load(fresh){const id=++seq;STALE=0;if(!SNAP)now=Date.now()/1e3;$('place').textContent=here.n;art();const U=URLS(here),wfs=wfixAt(here);LAT=Date.now();const RP=fresh||!RAD||Date.now()/1e3-RAD.at(-1).t>720?radar().catch(()=>new Promise(r=>setTimeout(r,2500)).then(radar)).catch(()=>null):RAD;
  const[rad,det,mean,mem,met,ex,ob,wf]=await Promise.all([RP,ok(get(U.det)),ok(get(U.mean)),ok(get(U.mem)),VLC?ok(vmet()):ok(get(U.met,'text')),ok(get(EXU(here))),ok(past(here)),wfs?ok(get(WFU(wfs))):null]);if(id!==seq)return;RAD=radarFresh(rad);saved();if(STALE)setTimeout(()=>{if(id===seq)load(true)},7e4);
  D={r0:D?.r0,s:{...series(mean,MEAN),...series(det,DET)},c:series(det,DET,'cloud_cover_low'),mem:members(mem),met:VLC?met?.met??null:parseMet(met),mw:VLC?met?.mw??null:metNow(met),ex,ob,R:RAD,wx:windFix(wf,wfs)};D.H=blend(D);D.u=RAD?motion(RAD,here.la,here.lo):[0,0,0];D.um=RAD?motion(RAD,...REG.c):[0,0];if(RAD&&RAD!==EVR){EVR=RAD;evolveRadar(RAD,D.um)}D.N0=nowcast(RAD,D.u,D.H);D.days=daily(D.mem);
  const same=GB&&here._g===1;here._g=1;derive();if(!same)NEW=1;glance(same);
